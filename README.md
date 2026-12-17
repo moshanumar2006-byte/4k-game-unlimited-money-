@@ -17,7 +17,7 @@ A lightweight, mobile-first browser game prototype with four games:
 
 ## Gameplay limitations to fix
 
-- **Carrom:** simplified shot and pocket detection; no complete physics, turn system, or AI opponent yet.
+- **Carrom:** physics-based prototype now has striker drag-to-aim, coin collisions, friction, wall rebounds, pockets, score tracking, and alternating AI shots. It still needs browser playtesting, proper Carrom rules/foul handling, and AI shot-quality improvements.
 - **Ludo:** playable rules prototype now includes four seats (you + three AI), dice rolls, token entry on 6, movement, captures, safe squares, home stretch, extra turns, and win detection. Browser playtesting and rule-edge-case review remain.
 - **Bubble Shooter:** basic color-removal prototype; proper aiming, collision, connected-group matching, falling bubbles, and level progression need implementation.
 - **Sheep Fight:** basic lane-based prototype with a simple automated opponent; needs balanced combat, collision, and match polish.
@@ -25,7 +25,7 @@ A lightweight, mobile-first browser game prototype with four games:
 ## Development priorities
 
 1. Browser-test Ludo turn flow, captures, safe squares, and finishing rules.
-2. Implement complete rules and meaningful AI for Carrom, Bubble Shooter, and Sheep Fight.
+2. Playtest and refine Carrom rules/AI; implement proper aiming, collision, connected-group matching, falling bubbles, and level progression for Bubble Shooter; improve Sheep Fight combat and AI.
 3. Add restart, win/loss, difficulty, and touch-control testing across all games.
 4. Package an Android APK/AAB only after the browser version is stable.
 
