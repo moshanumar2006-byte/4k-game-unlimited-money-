@@ -306,9 +306,9 @@ seedBoard();currentColor=randomColor();nextColor=randomColor();draw();raf=reques
 }
 function sheep(a){
 if(window.__sheepStop)window.__sheepStop();
-a.innerHTML='<div class="card"><b>Sheep Fight · Lane Push Battle</b><p class="muted">Lane par tap karo. Har 2 second mein normal/moti, aur golden ke liye 5 second ka gap. Sheep ko maarna nahi — line ki power se peeche dhakelna hai.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><span class="pill">NEXT SHEEP <b id="nextSheep">🐑 Normal · 1×</b></span><span class="pill">Cooldown: <b id="sheepCooldown">Ready</b></span><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Kisi lane par tap karke sheep bhejo.</div></div>';
+a.innerHTML='<div class="card"><b>Sheep Fight · Push Battle</b><p class="muted">Lane par tap karo. Normal/moti sheep ke beech 2 sec, golden ke liye 5 sec. Zyada total power wali line doosri line ko peeche dhakelegi.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><span class="pill">NEXT <b id="nextSheep">🐑 Normal · 1×</b></span><span class="pill">Cooldown: <b id="sheepCooldown">Ready</b></span><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Battlefield ki kisi lane par tap karo.</div></div>';
 const c=makeCanvas('sheep',440,640),x=c.getContext('2d');
-let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-99999,queueIndex=0;
+let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-99999,queueIndex=0,aiQueueIndex=0;
 const laneX=[72,178,284],laneNames=['LEFT','MIDDLE','RIGHT'];
 const types=[
 {id:'normal',emoji:'🐑',name:'Normal',power:1,cooldown:2000,size:29},
@@ -316,58 +316,56 @@ const types=[
 {id:'golden',emoji:'🐑',name:'Golden',power:5,cooldown:5000,size:45}
 ];
 const queue=['normal','normal','fat','normal','golden','fat','normal','normal','golden'];
-const settings=difficulty==='easy'?{aiRate:190,aiPower:.8}:difficulty==='hard'?{aiRate:125,aiPower:1.15}:{aiRate:155,aiPower:1};
+const settings=difficulty==='easy'?{aiRate:185,aiPower:.8}:difficulty==='hard'?{aiRate:145,aiPower:1.15}:{aiRate:165,aiPower:1};
+const GAP=52, FRAME=1000/60;
 function typeOf(id){return types.find(t=>t.id===id)||types[0]}
 function nextType(){return typeOf(queue[queueIndex%queue.length])}
 function hint(t){const el=document.getElementById('sheepHint');if(el)el.textContent=t}
 function hud(){
 document.getElementById('hp1').textContent=hpYou;document.getElementById('hp2').textContent=hpAI;document.getElementById('sheepCoins').textContent=coins;document.getElementById('sheepEnergy').textContent=energy;
 const n=nextType();document.getElementById('nextSheep').textContent=n.emoji+' '+n.name+' · '+n.power+'×';
-const left=Math.max(0,typeOf(queue[queueIndex%queue.length]).cooldown-(tick-lastSpawn)*1000/60);
-document.getElementById('sheepCooldown').textContent=left>0?(left/1000).toFixed(1)+'s':'Ready';
+const left=Math.max(0,n.cooldown-(tick-lastSpawn)*FRAME);document.getElementById('sheepCooldown').textContent=left>0?(left/1000).toFixed(1)+'s':'Ready';
 }
 function spawn(side,lane,typeId){
-const t=typeOf(typeId);
-units.push({id:Math.random(),side,lane,x:laneX[lane],y:side==='you'?574:66,type:t.id,power:t.power,speed:side==='you'?1.35:1.2*settings.aiPower,size:t.size});
+const t=typeOf(typeId),friends=units.filter(u=>u.side===side&&u.lane===lane);
+let y=side==='you'?574:66;
+if(friends.length){if(side==='you')y=Math.max(y,...friends.map(u=>u.y+GAP));else y=Math.min(y,...friends.map(u=>u.y-GAP))}
+units.push({id:Math.random(),side,lane,x:laneX[lane],y,type:t.id,power:t.power,speed:side==='you'?1.25:1.12*settings.aiPower,size:t.size});
 }
 function sendYou(){
-if(over)return;
-const t=nextType(),elapsed=(tick-lastSpawn)*1000/60;
+if(over)return;const t=nextType(),elapsed=(tick-lastSpawn)*FRAME;
 if(elapsed<t.cooldown){hint(t.name+' sheep ke liye '+((t.cooldown-elapsed)/1000).toFixed(1)+'s rukna hoga.');return}
 if(energy<10){hint('Energy recharge hone do.');return}
-energy-=10;spawn('you',selected,t.id);lastSpawn=tick;queueIndex++;
-hint(t.name+' sheep '+laneNames[selected]+' lane mein spawn hui · Power '+t.power+'×');hud();draw();
+energy-=10;spawn('you',selected,t.id);lastSpawn=tick;queueIndex++;hint(t.name+' sheep '+laneNames[selected]+' lane mein aa gayi · '+t.power+'× power');hud();draw();
 }
 function draw(){
 x.clearRect(0,0,440,640);const bg=x.createLinearGradient(0,0,440,640);bg.addColorStop(0,'#244d43');bg.addColorStop(.5,'#1d684c');bg.addColorStop(1,'#174638');x.fillStyle=bg;x.fillRect(0,0,440,640);
-x.fillStyle='#a93448';x.fillRect(10,7,420,34);x.fillStyle='#ff8792';x.fillRect(16,13,408,22);x.fillStyle='#54202b';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('⚔ AI BASE ⚔',220,29);
-x.fillStyle='#167b54';x.fillRect(10,599,420,34);x.fillStyle='#5ce0a3';x.fillRect(16,605,408,22);x.fillStyle='#103d31';x.fillText('★ YOUR BASE ★',220,621);
-laneX.forEach((cx,i)=>{const g=x.createLinearGradient(cx-43,0,cx+43,0);g.addColorStop(0,i===selected?'#b7a34b':'#527a50');g.addColorStop(.5,i===selected?'#e0c66b':'#71965b');g.addColorStop(1,i===selected?'#b7a34b':'#527a50');x.fillStyle=g;x.fillRect(cx-43,44,86,555);x.strokeStyle=i===selected?'#fff08a':'#a6c58a';x.lineWidth=i===selected?4:2;x.strokeRect(cx-43,44,86,555);x.setLineDash([8,9]);x.strokeStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(cx,82);x.lineTo(cx,585);x.stroke();x.setLineDash([]);x.fillStyle='#f4f8df';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
-x.fillStyle='rgba(255,255,255,.85)';x.font='bold 12px sans-serif';x.fillText('AI ATTACK ↓',220,91);x.fillText('↑ YOUR ATTACK',220,585);
-x.fillStyle='rgba(8,25,28,.72)';x.fillRect(333,44,97,555);x.strokeStyle='#d8c77b';x.lineWidth=2;x.strokeRect(333,44,97,555);x.fillStyle='#fff2bb';x.font='bold 11px sans-serif';x.fillText('UP NEXT',381,65);
-for(let qi=0;qi<4;qi++){const qt=typeOf(queue[(queueIndex+qi)%queue.length]),qy=104+qi*105;x.fillStyle='rgba(255,255,255,.12)';x.fillRect(342,qy-25,79,82);if(qt.id==='golden'){x.beginPath();x.arc(381,qy+5,22,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.35)';x.fill();x.strokeStyle='#ffd42a';x.stroke()}x.font=(qt.id==='normal'?25:qt.id==='fat'?32:36)+'px sans-serif';x.fillStyle='#fff';x.fillText(qt.emoji,381,qy+14);x.font='bold 11px sans-serif';x.fillStyle=qt.id==='golden'?'#ffe05b':'#fff';x.fillText(qt.name,381,qy+39);x.fillText(qt.power+'×',381,qy+53)}
-
-units.forEach(u=>{const t=typeOf(u.type);if(u.type==='golden'){x.beginPath();x.arc(u.x,u.y,25,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.35)';x.fill();x.strokeStyle='#ffd42a';x.lineWidth=3;x.stroke()}x.textAlign='center';x.font=u.size+'px sans-serif';x.fillText(u.type==='golden'?'🐑':t.emoji,u.x,u.y+u.size*.32);x.font='bold 12px sans-serif';x.fillStyle=u.type==='golden'?'#ffe05b':u.type==='fat'?'#ffe0a0':'#fff';x.fillText(t.power+'×',u.x,u.y-u.size*.62)});
+x.fillStyle='#a93448';x.fillRect(8,7,424,34);x.fillStyle='#ff8792';x.fillRect(14,13,412,22);x.fillStyle='#54202b';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('⚔ AI BASE ⚔',220,29);
+x.fillStyle='#167b54';x.fillRect(8,599,424,34);x.fillStyle='#5ce0a3';x.fillRect(14,605,412,22);x.fillStyle='#103d31';x.fillText('★ YOUR BASE ★',220,621);
+laneX.forEach((cx,i)=>{const g=x.createLinearGradient(cx-43,0,cx+43,0);g.addColorStop(0,i===selected?'#b7a34b':'#527a50');g.addColorStop(.5,i===selected?'#e0c66b':'#71965b');g.addColorStop(1,i===selected?'#b7a34b':'#527a50');x.fillStyle=g;x.fillRect(cx-43,44,86,555);x.strokeStyle=i===selected?'#fff08a':'#a6c58a';x.lineWidth=i===selected?4:2;x.strokeRect(cx-43,44,86,555);x.setLineDash([8,9]);x.strokeStyle='rgba(255,255,255,.2)';x.beginPath();x.moveTo(cx,82);x.lineTo(cx,585);x.stroke();x.setLineDash([]);x.fillStyle='#f4f8df';x.font='bold 11px sans-serif';x.fillText(laneNames[i],cx,64)});
+x.fillStyle='rgba(8,25,28,.82)';x.fillRect(333,44,97,555);x.strokeStyle='#d8c77b';x.lineWidth=2;x.strokeRect(333,44,97,555);x.fillStyle='#fff2bb';x.font='bold 11px sans-serif';x.fillText('UP NEXT',381,65);
+for(let qi=0;qi<4;qi++){const qt=typeOf(queue[(queueIndex+qi)%queue.length]),qy=104+qi*105;x.fillStyle='rgba(255,255,255,.12)';x.fillRect(340,qy-25,82,82);if(qt.id==='golden'){x.beginPath();x.arc(381,qy+5,23,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.3)';x.fill();x.strokeStyle='#ffd42a';x.lineWidth=2;x.stroke()}x.font=(qt.id==='normal'?25:qt.id==='fat'?32:36)+'px sans-serif';x.fillStyle='#fff';x.fillText(qt.emoji,381,qy+14);x.font='bold 11px sans-serif';x.fillStyle=qt.id==='golden'?'#ffe05b':'#fff';x.fillText(qt.name,381,qy+39);x.fillText(qt.power+'×',381,qy+53)}
+x.textAlign='center';x.font='bold 11px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('AI ↓',220,91);x.fillText('↑ YOU',220,585);
+units.slice().sort((a,b)=>a.y-b.y).forEach(u=>{const t=typeOf(u.type);if(u.type==='golden'){x.beginPath();x.arc(u.x,u.y,26,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.32)';x.fill();x.strokeStyle='#ffd42a';x.lineWidth=3;x.stroke()}x.font=u.size+'px sans-serif';x.fillStyle='#fff';x.fillText(t.emoji,u.x,u.y+u.size*.3);x.font='bold 12px sans-serif';x.fillStyle=u.type==='golden'?'#ffe05b':u.type==='fat'?'#ffe0a0':'#fff';x.fillText(t.power+'×',u.x,u.y-u.size*.62)});
 x.textAlign='left';
 }
-function endGame(){over=true;hint(hpAI<=0?'🏆 You win! AI line pushed back.':'AI wins! Your line was pushed back.');hud();draw()}
+function endGame(){over=true;hint(hpAI<=0?'🏆 You win! Opponent line pushed back.':'AI wins! Your line was pushed back.');hud();draw()}
+function moveLine(line,side,delta){
+line.sort((a,b)=>side==='you'?a.y-b.y:b.y-a.y);
+for(let i=0;i<line.length;i++){const u=line[i];let target=side==='you'?574+i*GAP:66-i*GAP;if(i===0)target=u.y+delta;else target=(side==='you'?line[i-1].y+GAP:line[i-1].y-GAP);u.y=target}
+}
 function resolveLanes(){
 for(let lane=0;lane<3;lane++){
 const yours=units.filter(u=>u.lane===lane&&u.side==='you').sort((a,b)=>a.y-b.y);
 const theirs=units.filter(u=>u.lane===lane&&u.side==='ai').sort((a,b)=>b.y-a.y);
-if(!yours.length&&!theirs.length)continue;
-if(!yours.length){theirs.forEach((u,i)=>{u.y=Math.min(590,Math.max(u.y,66+i*42)+u.speed)});continue}
-if(!theirs.length){yours.forEach((u,i)=>{u.y=Math.max(50,Math.min(u.y,574-i*42)-u.speed)});continue}
-let yf=yours[0],af=theirs[0],gap=af.y-yf.y;
-if(gap>46){
-yf.y=Math.min(yf.y,yf.y-yf.speed);af.y=Math.max(af.y,af.y+af.speed);
-}else{
+if(!yours.length){moveLine(theirs,'ai',0.9);continue}
+if(!theirs.length){moveLine(yours,'you',-1.0);continue}
+const yf=yours[0],af=theirs[0],gap=af.y-yf.y;
+if(gap>GAP){moveLine(yours,'you',-yours[0].speed);moveLine(theirs,'ai',theirs[0].speed);continue}
 const py=yours.reduce((v,u)=>v+u.power,0),pa=theirs.reduce((v,u)=>v+u.power,0);
-if(py>pa){const force=Math.min(2.1,.35+(py-pa)*.22);theirs.forEach(u=>u.y=Math.max(48,u.y-force));yf.y=Math.max(50,yf.y-.12)}
-else if(pa>py){const force=Math.min(2.1,.35+(pa-py)*.22);yours.forEach(u=>u.y=Math.min(590,u.y+force));af.y=Math.min(588,af.y+.12)}
-}
-for(let i=1;i<yours.length;i++){const minY=yours[i-1].y+42;if(yours[i].y<minY)yours[i].y=minY;const maxY=590-i*2;if(yours[i].y>maxY)yours[i].y=maxY}
-for(let i=1;i<theirs.length;i++){const maxY=theirs[i-1].y-42;if(theirs[i].y>maxY)theirs[i].y=maxY;const minY=50+i*2;if(theirs[i].y<minY)theirs[i].y=minY}
+if(py>pa){const push=Math.min(2.0,.35+(py-pa)*.2);moveLine(theirs,'ai',-push);moveLine(yours,'you',-.15)}
+else if(pa>py){const push=Math.min(2.0,.35+(pa-py)*.2);moveLine(yours,'you',push);moveLine(theirs,'ai',.15)}
+else {moveLine(yours,'you',0);moveLine(theirs,'ai',0)}
 }
 }
 function loop(){
@@ -376,8 +374,7 @@ if(tick%5===0){energy=Math.min(50,energy+1);energyAI=Math.min(50,energyAI+1)}
 if(tick-lastAI>settings.aiRate&&energyAI>=10){const lane=Math.floor(Math.random()*3),roll=Math.random(),kind=roll<.07?'golden':roll<.27?'fat':'normal';spawn('ai',lane,kind);lastAI=tick;energyAI-=10}
 resolveLanes();
 units=units.filter(u=>{if(u.side==='you'&&u.y<=48){hpAI=Math.max(0,hpAI-12*u.power);coins+=u.power;return false}if(u.side==='ai'&&u.y>=592){hpYou=Math.max(0,hpYou-12*u.power);return false}return true});
-if(tick%4===0)hud();draw();
-if(hpYou<=0||hpAI<=0){endGame();return}raf=requestAnimationFrame(loop);
+if(tick%4===0)hud();draw();if(hpYou<=0||hpAI<=0){endGame();return}raf=requestAnimationFrame(loop);
 }
 c.onclick=e=>{if(over)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*440/r.width;let lane=0;if(Math.abs(px-laneX[1])<Math.abs(px-laneX[lane]))lane=1;if(Math.abs(px-laneX[2])<Math.abs(px-laneX[lane]))lane=2;selected=lane;sendYou();draw()};
 window.__sheepStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
