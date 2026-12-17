@@ -56,16 +56,100 @@ function goHome(){document.getElementById('gameScreen').classList.remove('active
 function showOnline(){}
 function onlineNotice(){} function setDifficulty(d){difficulty=d;startGame()}
 function setMode(m){mode=m;document.getElementById('onlineBox').style.display=m==='solo'?'none':'block';if(m==='solo')startGame()}
-function startGame(){let a=document.getElementById('playArea');score=0;turn=0;
+function startGame(){if(window.__carromStop)window.__carromStop();let a=document.getElementById('playArea');score=0;turn=0;
 if(current==='carrom')carrom(a);if(current==='ludo')ludo(a);if(current==='bubble')bubble(a);if(current==='sheep')sheep(a)}
 function makeCanvas(id,w,h){let c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;document.getElementById('playArea').appendChild(c);return c}
 function msg(t){let d=document.createElement('div');d.className='status';d.textContent=t;document.getElementById('playArea').appendChild(d)}
-function carrom(a){a.innerHTML='<div class="card"><b>Carrom vs AI</b><p class="muted">Striker ko drag karke aim set karo, phir release karke shot lo. Pocket target coins.</p><div class="row"><span class="pill">Pocketed: <b id="pocketed">0</b></span><button class="secondary" onclick="startGame()">Reset board</button></div></div>';let c=makeCanvas('board',520,520),x=c.getContext('2d');let coins=[];for(let i=0;i<8;i++){let an=i*Math.PI/4;coins.push({x:260+Math.cos(an)*36,y:260+Math.sin(an)*36,r:11,hit:false})}coins.push({x:260,y:260,r:12,red:true,hit:false});let striker={x:260,y:450,r:16};let drag=false,pt=null,pocket=0;
-function draw(){x.clearRect(0,0,520,520);x.fillStyle='#c89555';x.fillRect(20,20,480,480);x.strokeStyle='#6b3e22';x.lineWidth=8;x.strokeRect(38,38,444,444);[[48,48],[472,48],[48,472],[472,472]].forEach(p=>{x.fillStyle='#3b2418';x.beginPath();x.arc(...p,18,0,7);x.fill()});coins.filter(o=>!o.hit).forEach(o=>{x.fillStyle=o.red?'#d94444':'#222';x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()});x.fillStyle='#315f9b';x.beginPath();x.arc(striker.x,striker.y,striker.r,0,7);x.fill();if(pt){x.strokeStyle='#315f9b';x.setLineDash([6,5]);x.beginPath();x.moveTo(striker.x,striker.y);x.lineTo(striker.x+(striker.x-pt.x)*1.4,striker.y+(striker.y-pt.y)*1.4);x.stroke();x.setLineDash([])}}
-function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*520/r.height}}
-c.onpointerdown=e=>{let p=pos(e);if(Math.hypot(p.x-striker.x,p.y-striker.y)<35){drag=true;pt=p;c.setPointerCapture(e.pointerId)}};
-c.onpointermove=e=>{if(drag)pt=pos(e)};
-c.onpointerup=e=>{if(!drag)return;drag=false;let p=pos(e),dx=striker.x-p.x,dy=striker.y-p.y;let speed=Math.min(95,Math.hypot(dx,dy)*1.25);coins.forEach(o=>{if(!o.hit&&Math.hypot(o.x-(striker.x+dx*.55),o.y-(striker.y+dy*.55))<o.r+speed*.18){o.hit=true;pocket++;document.getElementById('pocketed').textContent=pocket}});striker.x=260;striker.y=450;pt=null;draw();if(pocket>=5)msg('Practice complete! Great shots.');};draw()}
+function carrom(a){
+if(window.__carromStop)window.__carromStop();
+a.innerHTML='<div class="card"><b>Carrom vs AI</b><p class="muted">Apni striker ko baseline par drag karke position set karo. Striker ko peeche kheenchkar aim karo, phir release. Coins pocket karke AI se zyada score banao.</p><div class="row"><span class="pill">You: <b id="carromYou">0</b></span><span class="pill">AI: <b id="carromAI">0</b></span><span class="pill" id="carromTurn">Your turn</span><button class="secondary" onclick="startGame()">Restart</button></div><div id="carromHint" class="status">Striker ko drag karke shot lo.</div></div>';
+const c=makeCanvas('board',520,520),x=c.getContext('2d),pockets=[{x:48,y:48},{x:472,y:48},{x:48,y:472},{x:472,y:472}],coins=[];
+const add=(px,py,r,color,kind)=>coins.push({x:px,y:py,vx:0,vy:0,r,color,kind,live:true});
+add(260,260,12,'#d94747','queen');
+for(let i=0;i<8;i++){let an=i*Math.PI/4;add(260+Math.cos(an)*29,260+Math.sin(an)*29,11,i%2?'#f1dfbd':'#242424','coin')}
+let striker={x:260,y:438,vx:0,vy:0,r:15,color:'#397fc2',kind:'striker',live:true};
+let dragging=false,pointer=null,active=false,turn='you',you=0,ai=0,raf=0,stopped=false,shotPocket=0,shotFrames=0;
+function setHint(t){let el=document.getElementById('carromHint');if(el)el.textContent=t}
+function updateScore(){document.getElementById('carromYou').textContent=you;document.getElementById('carromAI').textContent=ai;document.getElementById('carromTurn').textContent=turn==='you'?'Your turn':'AI turn'}
+function allBodies(){return coins.filter(o=>o.live).concat(striker.live?[striker]:[])}
+function draw(){
+x.clearRect(0,0,520,520);x.fillStyle='#c89555';x.fillRect(20,20,480,480);
+x.fillStyle='#e8c58c';x.fillRect(38,38,444,444);
+x.strokeStyle='#754626';x.lineWidth=7;x.strokeRect(38,38,444,444);
+pockets.forEach(p=>{x.fillStyle='#352117';x.beginPath();x.arc(p.x,p.y,19,0,Math.PI*2);x.fill()});
+x.strokeStyle='#9b6335';x.lineWidth=2;x.beginPath();x.arc(260,260,47,0,Math.PI*2);x.stroke();x.beginPath();x.arc(260,260,17,0,Math.PI*2);x.stroke();
+x.strokeStyle='#a36a3d';x.lineWidth=3;x.beginPath();x.moveTo(100,438);x.lineTo(420,438);x.moveTo(100,414);x.lineTo(420,414);x.stroke();
+coins.filter(o=>o.live).forEach(o=>{x.beginPath();x.arc(o.x,o.y,o.r,0,Math.PI*2);x.fillStyle=o.color;x.fill();x.strokeStyle=o.kind==='queen'?'#fff':'#9b754d';x.lineWidth=2;x.stroke();x.beginPath();x.arc(o.x-3,o.y-3,3,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.45)';x.fill()});
+if(striker.live){x.beginPath();x.arc(striker.x,striker.y,striker.r,0,Math.PI*2);x.fillStyle=striker.color;x.fill();x.strokeStyle='#eaf4ff';x.lineWidth=3;x.stroke()}
+if(dragging&&pointer){x.strokeStyle='#245b94';x.lineWidth=3;x.setLineDash([7,6]);x.beginPath();x.moveTo(striker.x,striker.y);x.lineTo(striker.x+(striker.x-pointer.x)*2,striker.y+(striker.y-pointer.y)*2);x.stroke();x.setLineDash([])}
+}
+function position(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*520/r.height}}
+function moving(){return allBodies().some(o=>Math.abs(o.vx)+Math.abs(o.vy)>.18)}
+function settle(){
+if(moving())return;
+allBodies().forEach(o=>{o.vx=0;o.vy=0});
+active=false;
+if(turn==='you'){
+if(shotPocket>0)setHint('Nice! Tumne '+shotPocket+' coin pocket kiye. Agla shot tumhara.');
+else setHint('Shot complete. Ab AI ki baari.');
+turn=shotPocket>0?'you':'ai';
+}else{
+setHint(shotPocket>0?'AI ne '+shotPocket+' coin pocket kiye. Ab tumhari baari.':'AI ka shot complete. Tumhari baari.');
+turn='you';
+}
+shotPocket=0;updateScore();
+if(turn==='ai')setTimeout(aiShot,850);
+}
+function pocketBody(o){
+o.live=false;o.vx=0;o.vy=0;
+if(o.kind==='striker'){setHint('Foul! Striker pocket ho gaya. AI ki baari.');turn='ai';return}
+shotPocket++;
+if(turn==='you')you+=o.kind==='queen'?3:1;else ai+=o.kind==='queen'?3:1;
+updateScore();
+}
+function physics(){
+if(stopped)return;
+let bodies=allBodies();
+for(let o of bodies){
+o.x+=o.vx;o.y+=o.vy;
+o.vx*=.986;o.vy*=.986;
+if(Math.abs(o.vx)<.045)o.vx=0;if(Math.abs(o.vy)<.045)o.vy=0;
+let pocketed=false;
+for(let p of pockets)if(Math.hypot(o.x-p.x,o.y-p.y)<25){pocketBody(o);pocketed=true;break}
+if(pocketed)continue;
+if(o.x<50+o.r){o.x=50+o.r;o.vx=Math.abs(o.vx)*.82}
+if(o.x>470-o.r){o.x=470-o.r;o.vx=-Math.abs(o.vx)*.82}
+if(o.y<50+o.r){o.y=50+o.r;o.vy=Math.abs(o.vy)*.82}
+if(o.y>470-o.r){o.y=470-o.r;o.vy=-Math.abs(o.vy)*.82}
+}
+bodies=allBodies();
+for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+let p=bodies[i],q=bodies[j],dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),min=p.r+q.r;
+if(d>0&&d<min){let nx=dx/d,ny=dy/d,overlap=min-d;p.x-=nx*overlap*.5;p.y-=ny*overlap*.5;q.x+=nx*overlap*.5;q.y+=ny*overlap*.5;let rel=(q.vx-p.vx)*nx+(q.vy-p.vy)*ny;if(rel<0){let impulse=-rel*.88;p.vx-=impulse*nx;p.vy-=impulse*ny;q.vx+=impulse*nx;q.vy+=impulse*ny}}
+}
+draw();
+if(active){shotFrames++;if(!moving()||shotFrames>900)settle()}
+raf=requestAnimationFrame(physics);
+}
+function shoot(dx,dy){
+if(active||turn!=='you'||Math.hypot(dx,dy)<8)return;
+let len=Math.hypot(dx,dy),power=Math.min(13,len*.105);striker.vx=dx/len*power;striker.vy=dy/len*power;active=true;shotFrames=0;shotPocket=0;setHint('Shot chal raha hai…');raf=requestAnimationFrame(physics)
+}
+c.onpointerdown=e=>{if(active||turn!=='you')return;let p=position(e);if(Math.abs(p.y-striker.y)<28&&p.x>65&&p.x<455){dragging=true;pointer=p;c.setPointerCapture(e.pointerId)}};
+c.onpointermove=e=>{if(dragging)pointer=position(e)};
+c.onpointerup=e=>{if(!dragging)return;let p=position(e);dragging=false;pointer=null;striker.x=Math.max(115,Math.min(405,p.x));striker.y=438;draw();shoot(striker.x-p.x,striker.y-p.y)};
+function aiShot(){
+if(stopped||turn!=='ai')return;
+let targets=coins.filter(o=>o.live);
+if(!targets.length){turn='you';setHint('Board clear! Tum jeet gaye.');updateScore();return}
+striker.x=260;striker.y=438;
+targets.sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y));
+let target=targets[0],dx=target.x-striker.x,dy=target.y-striker.y,len=Math.hypot(dx,dy)||1;
+striker.vx=dx/len*8.5;striker.vy=dy/len*8.5;active=true;shotFrames=0;shotPocket=0;setHint('AI shot le raha hai…');if(!raf)raf=requestAnimationFrame(physics)
+}
+window.__carromStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
+updateScore();draw();raf=requestAnimationFrame(physics);
+}
 function ludo(a){
 a.innerHTML='<div class="card"><b>Ludo · You vs 3 AI</b><p class="muted">6 aane par token bahar niklega. Apne token par tap karke move karo. Opponent ko kaatkar safe squares par bacho. Exact 6 se finish.</p><div class="row"><button id="ludoRoll">🎲 Roll dice</button><span class="pill" id="dice">Turn: You · Dice: —</span><span class="pill" id="ludoStep">Tokens home: 4</span><button class="secondary" onclick="startGame()">Restart</button></div><div id="ludoHint" class="status">Dice roll karo.</div></div>';
 const c=makeCanvas('board',520,520),x=c.getContext('2d');
