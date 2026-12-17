@@ -52,11 +52,11 @@ input{background:#111a29;border:1px solid #42516b;color:white;border-radius:10px
 let current='',mode='solo',turn=0,score=0,ctx,canvas,gameState={},difficulty='medium';
 const titles={carrom:'🎯 Carrom',ludo:'🎲 Ludo',bubble:'🫧 Bubble Shooter',sheep:'🐑 Sheep Fight'};
 function openGame(g){current=g;document.getElementById('home').classList.remove('active');document.getElementById('gameScreen').classList.add('active');document.getElementById('gameTitle').textContent=titles[g];document.getElementById('onlineBox').style.display='none';setMode('solo')}
-function goHome(){document.getElementById('gameScreen').classList.remove('active');document.getElementById('home').classList.add('active')}
+function goHome(){if(window.__carromStop)window.__carromStop();if(window.__bubbleStop)window.__bubbleStop();if(window.__sheepStop)window.__sheepStop();document.getElementById('gameScreen').classList.remove('active');document.getElementById('home').classList.add('active')}
 function showOnline(){}
 function onlineNotice(){} function setDifficulty(d){difficulty=d;startGame()}
 function setMode(m){mode=m;document.getElementById('onlineBox').style.display=m==='solo'?'none':'block';if(m==='solo')startGame()}
-function startGame(){if(window.__carromStop)window.__carromStop();if(window.__bubbleStop)window.__bubbleStop();let a=document.getElementById('playArea');score=0;turn=0;
+function startGame(){if(window.__carromStop)window.__carromStop();if(window.__bubbleStop)window.__bubbleStop();if(window.__sheepStop)window.__sheepStop();let a=document.getElementById('playArea');score=0;turn=0;
 if(current==='carrom')carrom(a);if(current==='ludo')ludo(a);if(current==='bubble')bubble(a);if(current==='sheep')sheep(a)}
 function makeCanvas(id,w,h){let c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;document.getElementById('playArea').appendChild(c);return c}
 function msg(t){let d=document.createElement('div');d.className='status';d.textContent=t;document.getElementById('playArea').appendChild(d)}
