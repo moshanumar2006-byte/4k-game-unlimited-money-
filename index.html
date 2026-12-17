@@ -311,9 +311,9 @@ const c=makeCanvas('sheep',440,640),x=c.getContext('2d');
 let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-9999,aiLastSpawn=-9999;
 const laneX=[88,220,352],laneNames=['LEFT','MIDDLE','RIGHT'];
 const types=[
- {id:'normal',emoji:'🐑',name:'Normal',power:1,cooldown:1200,color:'#f2f2f2'},
+ {id:'normal',emoji:'🐑',name:'Normal',power:1,cooldown:2000,color:'#f2f2f2'},
  {id:'fat',emoji:'🐏',name:'Moti',power:3,cooldown:1200,color:'#ffd27a'},
- {id:'golden',emoji:'🐑',name:'Golden',power:5,cooldown:3000,color:'#ffcf32'}
+ {id:'golden',emoji:'🐑',name:'Golden',power:5,cooldown:5000,color:'#ffcf32'}
 ];
 const queue=['normal','normal','fat','normal','golden','fat','normal','normal','golden'];
 let queueIndex=0;
