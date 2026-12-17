@@ -308,7 +308,7 @@ function sheep(a){
 if(window.__sheepStop)window.__sheepStop();
 a.innerHTML='<div class="card"><b>Sheep Fight · Push Battle</b><p class="muted">Lane par tap karo. Normal/moti sheep ke beech 2 sec, golden ke liye 5 sec. Zyada total power wali line doosri line ko peeche dhakelegi.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><span class="pill">NEXT <b id="nextSheep">🐑 Normal · 1×</b></span><span class="pill">Cooldown: <b id="sheepCooldown">Ready</b></span><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Battlefield ki kisi lane par tap karo.</div></div>';
 const c=makeCanvas('sheep',440,640),x=c.getContext('2d');
-let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],pending={you:[0,0,0],ai:[0,0,0]},tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-99999,queueIndex=0,aiQueueIndex=0;
+let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],pending={you:[[],[],[]],ai:[[],[],[]]},tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-99999,queueIndex=0,aiQueueIndex=0;
 const laneX=[72,178,284],laneNames=['LEFT','MIDDLE','RIGHT'];
 const types=[
 {id:'normal',emoji:'🐑',name:'Normal',power:1,cooldown:2000,size:29},
@@ -327,15 +327,14 @@ const n=nextType();document.getElementById('nextSheep').textContent=n.emoji+' '+
 const left=Math.max(0,n.cooldown-(tick-lastSpawn)*FRAME);document.getElementById('sheepCooldown').textContent=left>0?(left/1000).toFixed(1)+'s':'Ready';
 }
 function spawn(side,lane,typeId){
-const t=typeOf(typeId);pending[side][lane]++;releaseWaiting(side,lane);
+const t=typeOf(typeId);pending[side][lane].push(typeId);releaseWaiting(side,lane);
 }
 function releaseWaiting(side,lane){
 const list=units.filter(u=>u.side===side&&u.lane===lane);
 const rear=list.length?list.reduce((v,u)=>side==='you'?Math.max(v,u.y):Math.min(v,u.y),side==='you'?0:640):null;
 const gate=side==='you'?574:66;
-if(pending[side][lane]>0&&(!list.length||(side==='you'?rear<=gate-GAP:rear>=gate+GAP))){
-const typeId=side==='you'?queue[(queueIndex+pending.you.reduce((x,n)=>x+n,0)-1+queue.length)%queue.length]:(Math.random()<.08?'golden':Math.random()<.25?'fat':'normal');
-const t=typeOf(typeId);units.push({id:Math.random(),side,lane,x:laneX[lane],y:gate,type:t.id,power:t.power,speed:side==='you'?1.25:1.12*settings.aiPower,size:t.size});pending[side][lane]--;
+if(pending[side][lane].length>0&&(!list.length||(side==='you'?rear<=gate-GAP:rear>=gate+GAP))){
+const typeId=pending[side][lane].shift();const t=typeOf(typeId);units.push({id:Math.random(),side,lane,x:laneX[lane],y:gate,type:t.id,power:t.power,speed:side==='you'?1.25:1.12*settings.aiPower,size:t.size});
 }
 }
 function sendYou(){
@@ -352,7 +351,7 @@ laneX.forEach((cx,i)=>{const g=x.createLinearGradient(cx-43,0,cx+43,0);g.addColo
 x.fillStyle='rgba(8,25,28,.82)';x.fillRect(333,44,97,555);x.strokeStyle='#d8c77b';x.lineWidth=2;x.strokeRect(333,44,97,555);x.fillStyle='#fff2bb';x.font='bold 11px sans-serif';x.fillText('UP NEXT',381,65);
 for(let qi=0;qi<4;qi++){const qt=typeOf(queue[(queueIndex+qi)%queue.length]),qy=104+qi*105;x.fillStyle='rgba(255,255,255,.12)';x.fillRect(340,qy-25,82,82);if(qt.id==='golden'){x.beginPath();x.arc(381,qy+5,23,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.3)';x.fill();x.strokeStyle='#ffd42a';x.lineWidth=2;x.stroke()}x.font=(qt.id==='normal'?25:qt.id==='fat'?32:36)+'px sans-serif';x.fillStyle='#fff';x.fillText(qt.emoji,381,qy+14);x.font='bold 11px sans-serif';x.fillStyle=qt.id==='golden'?'#ffe05b':'#fff';x.fillText(qt.name,381,qy+39);x.fillText(qt.power+'×',381,qy+53)}
 x.textAlign='center';x.font='bold 11px sans-serif';x.fillStyle='rgba(255,255,255,.85)';x.fillText('AI ↓',220,91);x.fillText('↑ YOU',220,585);
-for(let lane=0;lane<3;lane++){const cx=laneX[lane];for(let q=0;q<Math.min(3,pending.ai[lane]);q++){x.font='20px sans-serif';x.fillText('🐑',cx,76+q*17)}for(let q=0;q<Math.min(3,pending.you[lane]);q++){x.font='20px sans-serif';x.fillText('🐑',cx,579-q*17)}}
+for(let lane=0;lane<3;lane++){const cx=laneX[lane];for(let q=0;q<Math.min(3,pending.ai[lane].length);q++){x.font='20px sans-serif';x.fillText('🐑',cx,76+q*17)}for(let q=0;q<Math.min(3,pending.you[lane].length);q++){x.font='20px sans-serif';x.fillText('🐑',cx,579-q*17)}}
 units.slice().sort((a,b)=>a.y-b.y).forEach(u=>{const t=typeOf(u.type);if(u.type==='golden'){x.beginPath();x.arc(u.x,u.y,26,0,Math.PI*2);x.fillStyle='rgba(255,205,35,.32)';x.fill();x.strokeStyle='#ffd42a';x.lineWidth=3;x.stroke()}x.font=u.size+'px sans-serif';x.fillStyle='#fff';x.fillText(t.emoji,u.x,u.y+u.size*.3);x.font='bold 12px sans-serif';x.fillStyle=u.type==='golden'?'#ffe05b':u.type==='fat'?'#ffe0a0':'#fff';x.fillText(t.power+'×',u.x,u.y-u.size*.62)});
 x.textAlign='left';
 }
