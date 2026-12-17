@@ -61,7 +61,7 @@ function msg(t){let d=document.createElement('div');d.className='status';d.textC
 function carrom(a){
 if(window.__carromStop)window.__carromStop();
 a.innerHTML='<div class="card"><b>Carrom vs AI</b><p class="muted">Apni striker ko baseline par drag karke position set karo. Striker ko peeche kheenchkar aim karo, phir release. Coins pocket karke AI se zyada score banao.</p><div class="row"><span class="pill">You: <b id="carromYou">0</b></span><span class="pill">AI: <b id="carromAI">0</b></span><span class="pill" id="carromTurn">Your turn</span><button class="secondary" onclick="startGame()">Restart</button></div><div id="carromHint" class="status">Striker ko drag karke shot lo.</div></div>';
-const c=makeCanvas('board',520,520),x=c.getContext('2d),pockets=[{x:48,y:48},{x:472,y:48},{x:48,y:472},{x:472,y:472}],coins=[];
+const c=makeCanvas('board',520,520),x=c.getContext('2d'),pockets=[{x:48,y:48},{x:472,y:48},{x:48,y:472},{x:472,y:472}],coins=[];
 const add=(px,py,r,color,kind)=>coins.push({x:px,y:py,vx:0,vy:0,r,color,kind,live:true});
 add(260,260,12,'#d94747','queen');
 for(let i=0;i<8;i++){let an=i*Math.PI/4;add(260+Math.cos(an)*29,260+Math.sin(an)*29,11,i%2?'#f1dfbd':'#242424','coin')}
