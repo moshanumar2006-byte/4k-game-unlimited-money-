@@ -240,19 +240,22 @@ let dropped=0;for(let [k,o] of grid)if(!connected.has(k)){grid.delete(k);dropped
 score+=dropped*20;return dropped;
 }
 function attach(px,py){
-let candidates=[],dist=Infinity,anchor=null;
-for(const o of grid.values()){const p=cell(o.r,o.col),d=Math.hypot(px-p.x,py-p.y);if(d<dist){dist=d;anchor=o}}
-if(anchor){
-for(const [r,col] of neighbors(anchor.r,anchor.col))if(!get(r,col))candidates.push({r,col});
-}else{
-for(let col=0;col<COLS;col++)if(!get(0,col))candidates.push({r:0,col});
+const candidates=new Map();
+for(const o of grid.values())for(const [r,col] of neighbors(o.r,o.col)){
+if(r<0||r>=ROWS||col<0||col>=COLS||get(r,col))continue;
+candidates.set(key(r,col),{r,col});
 }
+if(!grid.size)for(let col=0;col<COLS;col++)if(!get(0,col))candidates.set(key(0,col),{r:0,col});
 let best=null,bestDist=Infinity;
-for(const spot of candidates){const p=cell(spot.r,spot.col),d=Math.hypot(px-p.x,py-p.y);if(d<bestDist){bestDist=d;best=spot}}
+for(const spot of candidates.values()){
+const p=cell(spot.r,spot.col),d=Math.hypot(px-p.x,py-p.y);
+if(d<bestDist){bestDist=d;best=spot}
+}
 if(best){
-set(best.r,best.col,projectile.color);let group=groupFrom(best.r,best.col,projectile.color);
-if(group.length>=3){group.forEach(o=>grid.delete(key(o.r,o.col)));score+=group.length*10;let dropped=removeFloating();if(dropped)score+=dropped*10;misses=0}else misses++;
-}else{misses++}
+set(best.r,best.col,projectile.color);
+const group=groupFrom(best.r,best.col,projectile.color);
+if(group.length>=3){group.forEach(o=>grid.delete(key(o.r,o.col)));score+=group.length*10;const dropped=removeFloating();if(dropped)score+=dropped*10;misses=0}else misses++;
+}else misses++;
 projectile=null;shots++;document.getElementById('bscore').textContent=score;document.getElementById('bshots').textContent=shots;
 if(grid.size===0){level++;document.getElementById('blevel').textContent=level;setHint('Level clear! Agla level shuru.');seedBoard();misses=0}
 else if(misses>=6){pushRows();misses=0}
@@ -324,15 +327,29 @@ x.textAlign='left';
 }
 function endGame(){over=true;units=[];hint(hpAI<=0?'🏆 You win! AI base destroyed.':'AI wins! Your base was destroyed.');hud();draw()}
 function collideAndFight(){
-for(let lane=0;lane<3;lane++){let row=units.filter(u=>!u.dead&&u.lane===lane);
-for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
-let p=row[i],q=row[j];if(p.side===q.side||Math.abs(p.y-q.y)>36)continue;
-let friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q,mid=(friendly.y+enemy.y)/2;
-friendly.y=mid+18;enemy.y=mid-18;friendly.attack++;enemy.attack++;
+for(let lane=0;lane<3;lane++){
+const row=units.filter(u=>!u.dead&&u.lane===lane);
+const used=new Set();
+const pairs=[];
+for(const p of row)for(const q of row){
+if(p.side==='you'&&q.side==='ai'&&!used.has(p)&&!used.has(q)){
+const distance=Math.abs(p.y-q.y);
+if(distance<44)pairs.push({p,q,distance});
+}}
+pairs.sort((a,b)=>a.distance-b.distance);
+for(const pair of pairs){
+const {p,q}=pair;if(used.has(p)||used.has(q)||p.dead||q.dead)continue;
+used.add(p);used.add(q);
+const friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q;
+const mid=(friendly.y+enemy.y)/2;
+friendly.y=mid+18;enemy.y=mid-18;
+friendly.attack++;enemy.attack++;
 if(friendly.attack>=18){enemy.hp-=friendly.damage;friendly.attack=0}
 if(enemy.attack>=18){friendly.hp-=enemy.damage;enemy.attack=0}
-if(friendly.hp<=0)friendly.dead=true;if(enemy.hp<=0)enemy.dead=true;
-}}
+if(friendly.hp<=0)friendly.dead=true;
+if(enemy.hp<=0)enemy.dead=true;
+}
+}
 }
 function loop(){
 if(stopped||over)return;tick++;
