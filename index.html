@@ -357,8 +357,8 @@ const pYou=yours.reduce((v,u)=>v+u.power,0),pAI=theirs.reduce((v,u)=>v+u.power,0
 const frontYou=yours[0],frontAI=theirs[0];
 if(frontYou&&frontAI&&frontAI.y-frontYou.y<78){
 const gap=Math.max(0,frontAI.y-frontYou.y-34);
-if(pYou>pAI){const push=Math.min(1.25,.25+(pYou-pAI)*.12);theirs.forEach(u=>u.y=Math.min(580,u.y+push));yours.forEach(u=>u.y=Math.max(55,u.y-.18))}
-else if(pAI>pYou){const push=Math.min(1.25,.25+(pAI-pYou)*.12);yours.forEach(u=>u.y=Math.max(580,u.y+push));theirs.forEach(u=>u.y=Math.min(55,u.y-.18))}
+if(pYou>pAI){const push=Math.min(1.25,.25+(pYou-pAI)*.12);theirs.forEach(u=>u.y=Math.max(48,u.y-push));yours.forEach(u=>u.y=Math.max(55,u.y-.18))}
+else if(pAI>pYou){const push=Math.min(1.25,.25+(pAI-pYou)*.12);yours.forEach(u=>u.y=Math.min(590,u.y+push));theirs.forEach(u=>u.y=Math.min(585,u.y+.18))}
 }else{
 yours.forEach((u,i)=>{const target=570-i*38;if(u.y>target)u.y-=u.speed});
 theirs.forEach((u,i)=>{const target=72+i*38;if(u.y<target)u.y+=u.speed});
