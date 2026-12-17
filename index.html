@@ -56,7 +56,7 @@ function goHome(){document.getElementById('gameScreen').classList.remove('active
 function showOnline(){}
 function onlineNotice(){} function setDifficulty(d){difficulty=d;startGame()}
 function setMode(m){mode=m;document.getElementById('onlineBox').style.display=m==='solo'?'none':'block';if(m==='solo')startGame()}
-function startGame(){if(window.__carromStop)window.__carromStop();let a=document.getElementById('playArea');score=0;turn=0;
+function startGame(){if(window.__carromStop)window.__carromStop();if(window.__bubbleStop)window.__bubbleStop();let a=document.getElementById('playArea');score=0;turn=0;
 if(current==='carrom')carrom(a);if(current==='ludo')ludo(a);if(current==='bubble')bubble(a);if(current==='sheep')sheep(a)}
 function makeCanvas(id,w,h){let c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;document.getElementById('playArea').appendChild(c);return c}
 function msg(t){let d=document.createElement('div');d.className='status';d.textContent=t;document.getElementById('playArea').appendChild(d)}
