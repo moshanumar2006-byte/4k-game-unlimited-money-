@@ -133,11 +133,11 @@ raf=requestAnimationFrame(physics);
 }
 function shoot(dx,dy){
 if(active||turn!=='you'||Math.hypot(dx,dy)<8)return;
-let len=Math.hypot(dx,dy),power=Math.min(13,len*.105);striker.vx=dx/len*power;striker.vy=dy/len*power;active=true;shotFrames=0;shotPocket=0;setHint('Shot chal raha hai…');raf=requestAnimationFrame(physics)
+let len=Math.hypot(dx,dy),power=Math.min(13,len*.105);striker.vx=dx/len*power;striker.vy=dy/len*power;active=true;shotFrames=0;shotPocket=0;setHint('Shot chal raha hai…')
 }
 c.onpointerdown=e=>{if(active||turn!=='you')return;let p=position(e);if(Math.abs(p.y-striker.y)<28&&p.x>65&&p.x<455){dragging=true;pointer=p;c.setPointerCapture(e.pointerId)}};
 c.onpointermove=e=>{if(dragging)pointer=position(e)};
-c.onpointerup=e=>{if(!dragging)return;let p=position(e);dragging=false;pointer=null;striker.x=Math.max(115,Math.min(405,p.x));striker.y=438;draw();shoot(striker.x-p.x,striker.y-p.y)};
+c.onpointerup=e=>{if(!dragging)return;let p=position(e),dx=striker.x-p.x,dy=striker.y-p.y;dragging=false;pointer=null;draw();shoot(dx,dy)};
 function aiShot(){
 if(stopped||turn!=='ai')return;
 let targets=coins.filter(o=>o.live);
@@ -145,7 +145,7 @@ if(!targets.length){turn='you';setHint('Board clear! Tum jeet gaye.');updateScor
 striker.x=260;striker.y=438;
 targets.sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y));
 let target=targets[0],dx=target.x-striker.x,dy=target.y-striker.y,len=Math.hypot(dx,dy)||1;
-striker.vx=dx/len*8.5;striker.vy=dy/len*8.5;active=true;shotFrames=0;shotPocket=0;setHint('AI shot le raha hai…');if(!raf)raf=requestAnimationFrame(physics)
+striker.vx=dx/len*8.5;striker.vy=dy/len*8.5;active=true;shotFrames=0;shotPocket=0;setHint('AI shot le raha hai…')
 }
 window.__carromStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
 updateScore();draw();raf=requestAnimationFrame(physics);
