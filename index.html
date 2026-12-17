@@ -89,7 +89,9 @@ allBodies().forEach(o=>{o.vx=0;o.vy=0});
 active=false;
 if(!striker.live){
 striker={x:260,y:438,vx:0,vy:0,r:15,color:'#397fc2',kind:'striker',live:true};
-shotPocket=0;turn='ai';updateScore();draw();setTimeout(aiShot,850);return;
+shotPocket=0;turn=turn==='you'?'ai':'you';updateScore();draw();
+if(turn==='ai')setTimeout(aiShot,850);else setHint('Foul! Striker wapas aa gaya. Ab tumhari baari.');
+return;
 }
 if(coins.every(o=>!o.live)){
 turn='you';setHint(you>=ai?'🏆 You win! Board clear.':'AI wins! Board clear.');updateScore();draw();return;
@@ -107,7 +109,7 @@ if(turn==='ai')setTimeout(aiShot,850);
 }
 function pocketBody(o){
 o.live=false;o.vx=0;o.vy=0;
-if(o.kind==='striker'){setHint('Foul! Striker pocket ho gaya. AI ki baari.');turn='ai';return}
+if(o.kind==='striker'){setHint('Foul! Striker pocket ho gaya. Turn change hoga.');return}
 shotPocket++;
 if(turn==='you')you+=o.kind==='queen'?3:1;else ai+=o.kind==='queen'?3:1;
 updateScore();
@@ -148,9 +150,17 @@ if(stopped||turn!=='ai')return;
 let targets=coins.filter(o=>o.live);
 if(!targets.length){turn='you';setHint('Board clear! Tum jeet gaye.');updateScore();return}
 striker.x=260;striker.y=438;
-targets.sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y));
-let target=targets[0],dx=target.x-striker.x,dy=target.y-striker.y,len=Math.hypot(dx,dy)||1;
-striker.vx=dx/len*8.5;striker.vy=dy/len*8.5;active=true;shotFrames=0;shotPocket=0;setHint('AI shot le raha hai…')
+let best=null,bestCost=Infinity;
+for(const coin of targets)for(const pocket of pockets){
+const vx=pocket.x-coin.x,vy=pocket.y-coin.y,len=Math.hypot(vx,vy)||1;
+const cx=coin.x-vx/len*(coin.r+striker.r+2),cy=coin.y-vy/len*(coin.r+striker.r+2);
+if(cx<55||cx>465||cy<55||cy>465)continue;
+const cost=Math.hypot(cx-striker.x,cy-striker.y)+Math.hypot(coin.x-pocket.x,coin.y-pocket.y)*.35;
+if(cost<bestCost){bestCost=cost;best={x:cx,y:cy}}
+}
+if(!best){let target=targets.sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y))[0];best={x:target.x,y:target.y}}
+let dx=best.x-striker.x,dy=best.y-striker.y,len=Math.hypot(dx,dy)||1;
+striker.vx=dx/len*8.5;striker.vy=dy/len*8.5;active=true;shotFrames=0;shotPocket=0;setHint('AI aim karke shot le raha hai…')
 }
 window.__carromStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
 updateScore();draw();raf=requestAnimationFrame(physics);
