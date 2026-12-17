@@ -186,6 +186,96 @@ let chosen=moves[0];setTimeout(()=>{move(turn,chosen.id,dice);locked=false},650)
 c.addEventListener('click',e=>{if(turn!==0||!rolled||locked||finished>=0)return;let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*520/r.width,py=(e.clientY-r.top)*520/r.height;let moves=legal(0,dice);let chosen=moves.find(m=>{let q=point(0,{...m.t,id:m.id});return Math.hypot(px-q.x,py-q.y)<24});if(chosen)move(0,chosen.id,dice);else hint('Valid token par tap karo.')});
 document.getElementById('ludoRoll').onclick=roll;draw();
 }
-function bubble(a){a.innerHTML='<div class="card"><b>Bubble Shooter · AI challenge</b><p class="muted">Aim with your finger and tap to shoot. AI challenge levels mein 3+ same-color bubbles match karo.</p><div class="row"><span class="pill">Score: <b id="bscore">0</b></span><button class="secondary" onclick="startGame()">New round</button></div></div>';let c=makeCanvas('bubble',520,560),x=c.getContext('2d'),colors=['#ff5c78','#ffc857','#52d6a5','#6ca8ff','#b18cff'],grid=[];for(let r=0;r<6;r++)for(let col=0;col<9;col++)grid.push({r,c:col,color:colors[Math.floor(Math.random()*colors.length)]});let next=colors[Math.floor(Math.random()*5)],score=0;function draw(){x.fillStyle='#101c32';x.fillRect(0,0,520,560);grid.forEach(o=>{x.fillStyle=o.color;x.beginPath();x.arc(30+o.c*57+(o.r%2)*28,35+o.r*48,21,0,7);x.fill()});x.fillStyle=next;x.beginPath();x.arc(260,510,22,0,7);x.fill();x.fillStyle='white';x.font='16px sans-serif';x.fillText('Tap to shoot',205,550)}c.onclick=e=>{let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*520/r.width,py=(e.clientY-r.top)*560/r.height;let col=Math.max(0,Math.min(8,Math.round((px-30)/57)));let row=Math.max(0,Math.min(10,Math.round((py-35)/48)));let same=grid.filter(o=>o.c===col&&Math.abs(o.r-row)<=1&&o.color===next);if(same.length>=1){grid=grid.filter(o=>!same.includes(o));score+=same.length*10}else{grid.push({r:Math.min(9,row),c:col,color:next})}document.getElementById('bscore').textContent=score;next=colors[Math.floor(Math.random()*5)];draw();if(grid.length===0)msg('Amazing! Board cleared.')} ;draw()}
+function bubble(a){
+if(window.__bubbleStop)window.__bubbleStop();
+a.innerHTML='<div class="card"><b>Bubble Shooter · AI challenge</b><p class="muted">Aim upar ki taraf drag/tap karo. Same colour ke 3 ya zyada connected bubbles match karo. Ceiling se bubbles girne se pehle board clear karo.</p><div class="row"><span class="pill">Score: <b id="bscore">0</b></span><span class="pill">Level: <b id="blevel">1</b></span><span class="pill">Shots: <b id="bshots">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div id="bubbleHint" class="status">Aim karo aur release karke shoot karo.</div></div>';
+const c=makeCanvas('bubble',520,560),x=c.getContext('2d'),palette=['#ff5c78','#ffc857','#52d6a5','#6ca8ff','#b18cff'];
+const R=20,DX=45,DY=39,LEFT=34,TOP=34,COLS=11,ROWS=13,shooter={x:260,y:510};
+let grid=new Map(),score=0,level=1,shots=0,currentColor=palette[0],nextColor=palette[1],projectile=null,aim=null,dragging=false,stopped=false,raf=0,locked=false,misses=0;
+const key=(r,col)=>r+','+col;
+function cell(r,col){return{x:LEFT+col*DX+(r%2)*22,y:TOP+r*DY}}
+function get(r,col){return grid.get(key(r,col))}
+function set(r,col,color){grid.set(key(r,col),{r,col,color})}
+function neighbors(r,col){
+let out=[[r,col-1],[r,col+1]];
+if(r%2===0)out.push([r-1,col-1],[r-1,col],[r+1,col-1],[r+1,col]);
+else out.push([r-1,col],[r-1,col+1],[r+1,col],[r+1,col+1]);
+return out.filter(([rr,cc])=>rr>=0&&rr<ROWS&&cc>=0&&cc<COLS);
+}
+function seedBoard(){
+grid.clear();let rows=Math.min(5+Math.floor((level-1)/2),8);
+for(let r=0;r<rows;r++)for(let col=0;col<COLS;col++){
+if(level>1&&Math.random()<.09)continue;
+let color=palette[Math.floor(Math.random()*Math.min(3+Math.floor((level-1)/2),5))];set(r,col,color);
+}
+}
+function randomColor(){let available=[...new Set([...grid.values()].map(o=>o.color))];return available.length?available[Math.floor(Math.random()*available.length)]:palette[Math.floor(Math.random()*palette.length)]}
+function groupFrom(r,col,color){
+let stack=[[r,col]],seen=new Set([key(r,col)]),found=[];
+while(stack.length){let [rr,cc]=stack.pop(),o=get(rr,cc);if(!o||o.color!==color)continue;found.push(o);
+neighbors(rr,cc).forEach(([nr,nc])=>{let k=key(nr,nc);if(!seen.has(k)&&get(nr,nc)?.color===color){seen.add(k);stack.push([nr,nc])}});
+}return found;
+}
+function removeFloating(){
+let connected=new Set(),stack=[];
+for(let col=0;col<COLS;col++)if(get(0,col))stack.push([0,col]);
+while(stack.length){let [r,col]=stack.pop(),k=key(r,col);if(connected.has(k)||!get(r,col))continue;connected.add(k);neighbors(r,col).forEach(p=>stack.push(p))}
+let dropped=0;for(let [k,o] of grid)if(!connected.has(k)){grid.delete(k);dropped++}
+score+=dropped*20;return dropped;
+}
+function attach(px,py){
+let best=null,dist=Infinity;
+for(let r=0;r<ROWS;r++)for(let col=0;col<COLS;col++)if(!get(r,col)){
+let p=cell(r,col),d=Math.hypot(px-p.x,py-p.y);if(d<dist){dist=d;best={r,col}}
+}
+if(best&&best.r<ROWS){set(best.r,best.col,projectile.color);let group=groupFrom(best.r,best.col,projectile.color);
+if(group.length>=3){group.forEach(o=>grid.delete(key(o.r,o.col)));score+=group.length*10;let dropped=removeFloating();if(dropped)score+=dropped*10;misses=0}else misses++;
+}
+projectile=null;shots++;document.getElementById('bscore').textContent=score;document.getElementById('bshots').textContent=shots;
+if(grid.size===0){level++;document.getElementById('blevel').textContent=level;setHint('Level clear! Agla level shuru.');seedBoard();misses=0}
+else if(misses>=6){pushRows();misses=0}
+if([...grid.values()].some(o=>o.r>=11)){locked=true;setHint('Game over! Bubbles neeche aa gaye. Restart karke phir try karo.');return}
+currentColor=nextColor;nextColor=randomColor();locked=false;setHint('Agla shot ready. Aim karo!');
+}
+function pushRows(){
+let shifted=new Map();for(let o of grid.values()){let nr=o.r+1;if(nr<ROWS)shifted.set(key(nr,o.col),{r:nr,col:o.col,color:o.color})}
+grid=shifted;
+for(let col=0;col<COLS;col++)if(Math.random()>.16)set(0,col,randomColor());
+}
+function setHint(t){let el=document.getElementById('bubbleHint');if(el)el.textContent=t}
+function draw(){
+x.clearRect(0,0,520,560);let grad=x.createLinearGradient(0,0,0,560);grad.addColorStop(0,'#172b49');grad.addColorStop(1,'#0b1425');x.fillStyle=grad;x.fillRect(0,0,520,560);
+x.strokeStyle='#40516d';x.lineWidth=2;x.beginPath();x.moveTo(12,480);x.lineTo(508,480);x.stroke();
+for(let o of grid.values()){let p=cell(o.r,o.col);x.beginPath();x.arc(p.x,p.y,R,0,Math.PI*2);x.fillStyle=o.color;x.fill();x.strokeStyle='rgba(255,255,255,.65)';x.lineWidth=2;x.stroke();x.beginPath();x.arc(p.x-6,p.y-7,5,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
+if(aim&&!projectile&&!locked){x.strokeStyle='rgba(255,255,255,.7)';x.setLineDash([7,6]);x.lineWidth=2;x.beginPath();x.moveTo(shooter.x,shooter.y);x.lineTo(aim.x,aim.y);x.stroke();x.setLineDash([])}
+x.fillStyle='#e4eaf4';x.beginPath();x.arc(shooter.x,shooter.y,15,0,Math.PI*2);x.fill();
+x.beginPath();x.arc(225,526,12,0,Math.PI*2);x.fillStyle=currentColor;x.fill();x.beginPath();x.arc(295,526,9,0,Math.PI*2);x.fillStyle=nextColor;x.fill();
+if(projectile){x.beginPath();x.arc(projectile.x,projectile.y,R,0,Math.PI*2);x.fillStyle=projectile.color;x.fill();x.strokeStyle='#fff';x.stroke()}
+}
+function aimPoint(e){let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*520/r.width,py=(e.clientY-r.top)*560/r.height;let dx=px-shooter.x,dy=py-shooter.y;if(dy> -18)dy=-18;let len=Math.hypot(dx,dy)||1;return{x:shooter.x+dx/len*220,y:shooter.y+dy/len*220}}
+function fire(){
+if(locked||projectile||!aim)return;
+let dx=aim.x-shooter.x,dy=aim.y-shooter.y,len=Math.hypot(dx,dy)||1;
+projectile={x:shooter.x,y:shooter.y-22,vx:dx/len*10,vy:dy/len*10,color:currentColor};locked=true;aim=null;setHint('Bubble travel kar raha hai…');if(!raf)raf=requestAnimationFrame(loop);
+}
+function loop(){
+if(stopped)return;
+if(projectile){
+projectile.x+=projectile.vx;projectile.y+=projectile.vy;
+if(projectile.x<R+4){projectile.x=R+4;projectile.vx=Math.abs(projectile.vx)}
+if(projectile.x>516-R){projectile.x=516-R;projectile.vx=-Math.abs(projectile.vx)}
+let hit=projectile.y<=TOP+R;
+if(!hit)for(let o of grid.values()){let p=cell(o.r,o.col);if(Math.hypot(projectile.x-p.x,projectile.y-p.y)<R*2-2){hit=true;break}}
+if(hit||projectile.y<TOP+R){attach(projectile.x,projectile.y)}
+}
+draw();raf=requestAnimationFrame(loop);
+}
+c.onpointerdown=e=>{if(locked||projectile)return;dragging=true;aim=aimPoint(e);c.setPointerCapture(e.pointerId);draw()};
+c.onpointermove=e=>{if(dragging){aim=aimPoint(e);draw()}};
+c.onpointerup=e=>{if(!dragging)return;dragging=false;aim=aimPoint(e);fire()};
+c.onclick=e=>{if(locked||projectile||dragging)return;aim=aimPoint(e);fire()};
+window.__bubbleStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
+seedBoard();currentColor=randomColor();nextColor=randomColor();draw();raf=requestAnimationFrame(loop);
+}
 function sheep(a){a.innerHTML='<div class="card"><b>Sheep Fight vs AI</b><p class="muted">Lane tap karo. Tumhari sheep opponent base ki taraf chalegi. AI tumhare against sheep bhejega.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">Opponent: <b id="hp2">100</b></span></div></div>';let c=makeCanvas('sheep',520,440),x=c.getContext('2d'),hp1=100,hp2=100,lanes=[[],[],[]],tick=0;function draw(){x.fillStyle='#18233a';x.fillRect(0,0,520,440);for(let i=0;i<3;i++){x.fillStyle=i%2?'#263650':'#202e46';x.fillRect(12,35+i*125,496,110);x.fillStyle='#9eb0ca';x.font='14px sans-serif';x.fillText('LANE '+(i+1),20,55+i*125)}x.fillStyle='#d44d58';x.fillRect(5,35,16,360);x.fillStyle='#4cbb8b';x.fillRect(499,35,16,360);lanes.forEach((arr,i)=>arr.forEach(s=>{x.font='30px sans-serif';x.fillText('🐑',s.x,105+i*125)}))}c.onclick=e=>{let r=c.getBoundingClientRect(),y=(e.clientY-r.top)*440/r.height,i=Math.max(0,Math.min(2,Math.floor((y-35)/125)));lanes[i].push({x:35,side:1});draw()};let timer=setInterval(()=>{tick++;lanes.forEach(arr=>arr.forEach(s=>s.x+=s.side===1?8:-8));if(tick%(difficulty==='easy'?4:difficulty==='hard'?2:3)===0){let i=Math.floor(Math.random()*3);lanes[i].push({x:480,side:-1})}lanes.forEach(arr=>{arr.forEach(s=>{if(s.side===1&&s.x>480){hp2=Math.max(0,hp2-10);s.x=-100}else if(s.side===-1&&s.x<30){hp1=Math.max(0,hp1-10);s.x=-100}})});document.getElementById('hp1').textContent=hp1;document.getElementById('hp2').textContent=hp2;draw();if(hp1===0||hp2===0){clearInterval(timer);msg(hp2===0?'You win!':'AI wins!')}} ,500);draw()}
 </script></body></html>
