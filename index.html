@@ -90,7 +90,7 @@ const homeCount=tokens[0].filter(t=>t.p===0).length;document.getElementById('lud
 document.getElementById('dice').textContent='Turn: '+names[turn]+' · Dice: '+(dice||'—');
 }
 function hint(t){document.getElementById('ludoHint').textContent=t}
-function nextTurn(extra){if(finished>=0)return;if(extra){turn=0;hint('You rolled 6! Roll again.')}else{turn=(turn+1)%4;hint(turn===0?'Your turn. Roll the dice.':names[turn]+' is thinking…')}rolled=false;dice=0;draw();if(turn!==0)setTimeout(aiTurn,650)}
+function nextTurn(extra){if(finished>=0)return;if(extra){hint(names[turn]+' rolled 6! Roll again.')}else{turn=(turn+1)%4;hint(turn===0?'Your turn. Roll the dice.':names[turn]+' is thinking…')}rolled=false;dice=0;draw();if(turn!==0)setTimeout(aiTurn,650)}
 function move(p,id,n){let t=tokens[p][id];if(t.p===0)t.p=1;else t.p+=n;
 if(t.p<=51){let ix=trackIndex(p,t.p);if(!safe.includes(ix)){for(let op=0;op<4;op++)if(op!==p)tokens[op].forEach(o=>{if(o.p>0&&o.p<=51&&trackIndex(op,o.p)===ix)o.p=0})}}
 if(tokens[p].every(o=>o.p===57)){finished=p;hint(names[p]+' wins the game!');document.getElementById('ludoRoll').disabled=true;draw();return}
