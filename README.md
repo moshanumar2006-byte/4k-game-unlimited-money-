@@ -22,12 +22,20 @@ A lightweight, mobile-first browser game prototype with four games:
 - **Bubble Shooter:** aiming and projectile movement, wall rebounds, hex-style neighbor matching, connected groups of 3+, floating-cluster drops, score, levels, and a descending-row pressure mechanic are implemented in the prototype. Browser playtesting and difficulty tuning remain.
 - **Sheep Fight:** three selectable lanes, player sheep spawning, AI lane attacks, opposing-unit combat with health, base damage, energy regeneration, score coins, difficulty-based AI spawn pacing, and win/loss detection are implemented. Browser playtesting and combat balancing remain.
 
+## Recent audit fixes
+
+- Removed the inactive Online room controls so the interface no longer suggests that multiplayer is available.
+- Fixed Carrom striker recovery after a pocket foul.
+- Added a Carrom board-clear result check.
+- Added a GitHub Actions check that parses the inline JavaScript for syntax errors on pushes and pull requests. This is a syntax check only; it does not simulate gameplay or replace device/browser testing.
+
 ## Development priorities
 
-1. Browser-test Ludo turn flow, captures, safe squares, and finishing rules.
-2. Playtest and balance all four games, especially Carrom rules, Bubble Shooter matching/levels, and Sheep Fight combat pacing.
-3. Add restart, win/loss, difficulty, and touch-control testing across all games.
-4. Package an Android APK/AAB only after the browser version is stable.
+1. Run the new GitHub Actions syntax check and resolve any reported errors.
+2. Browser-test Ludo turn flow, captures, safe squares, and finishing rules.
+3. Playtest and balance all four games, especially Carrom rules, Bubble Shooter matching/levels, and Sheep Fight combat pacing.
+4. Test restart, win/loss, difficulty, and touch controls across Android browsers.
+5. Package an Android APK/AAB only after the browser version is stable.
 
 ## Scope
 
