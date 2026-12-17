@@ -286,7 +286,7 @@ function sheep(a){
 if(window.__sheepStop)window.__sheepStop();
 a.innerHTML='<div class="card"><b>Sheep Fight · You vs AI</b><p class="muted">3 lanes mein sheep bhejo. Apni sheep lane par tap karke bhejo; same lane mein takraane par fight hogi. Opponent base ko damage do, apne base ko bachao.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><button id="sheepSend" class="green">🐑 Send sheep · 10</button><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Lane choose karo ya Send button dabao.</div></div>';
 const c=makeCanvas('sheep',520,440),x=c.getContext('2d');
-let hpYou=100,hpAI=100,energy=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0,spawnWait=0;
+let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0;
 const laneY=[105,220,335],laneNames=['TOP','MIDDLE','BOTTOM'];
 const settings=difficulty==='easy'?{aiRate:190,aiPower:.8}:difficulty==='hard'?{aiRate:95,aiPower:1.25}:{aiRate:140,aiPower:1};
 function hint(t){let el=document.getElementById('sheepHint');if(el)el.textContent=t}
@@ -309,22 +309,25 @@ function collideAndFight(){
 for(let lane=0;lane<3;lane++){
 let row=units.filter(u=>!u.dead&&u.lane===lane);
 for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
-let p=row[i],q=row[j];if(p.side===q.side||Math.abs(p.x-q.x)>31)continue;
-p.attack++;q.attack++;
-if(p.attack>=18){q.hp-=p.damage;p.attack=0}
-if(q.attack>=18){p.hp-=q.damage;q.attack=0}
-if(p.hp<=0)p.dead=true;if(q.hp<=0)q.dead=true;
+let p=row[i],q=row[j];if(p.side===q.side||Math.abs(p.x-q.x)>36)continue;
+let friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q;
+const mid=(friendly.x+enemy.x)/2;
+friendly.x=mid-17;enemy.x=mid+17;
+friendly.attack++;enemy.attack++;
+if(friendly.attack>=18){enemy.hp-=friendly.damage;friendly.attack=0}
+if(enemy.attack>=18){friendly.hp-=enemy.damage;enemy.attack=0}
+if(friendly.hp<=0)friendly.dead=true;if(enemy.hp<=0)enemy.dead=true;
 }
 }
 }
 function loop(){
 if(stopped||over)return;
 tick++;
-if(tick%5===0)energy=Math.min(50,energy+1);
-if(tick-lastAI>settings.aiRate&&energy>=10){let lane=Math.floor(Math.random()*3);spawn('ai',lane);lastAI=tick;energy-=0}
+if(tick%5===0){energy=Math.min(50,energy+1);energyAI=Math.min(50,energyAI+1)}
+if(tick-lastAI>settings.aiRate&&energyAI>=10){let lane=Math.floor(Math.random()*3);spawn('ai',lane);lastAI=tick;energyAI-=10}
 units.forEach(u=>{if(u.dead)return;let engaged=units.some(o=>!o.dead&&o.side!==u.side&&o.lane===u.lane&&Math.abs(o.x-u.x)<35);if(!engaged)u.x+=u.side==='you'?u.speed:-u.speed});
 collideAndFight();
-units.forEach(u=>{if(u.dead)return;if(u.side==='you'&&u.x<25){hpAI=Math.max(0,hpAI-12);coins+=1;u.dead=true}else if(u.side==='ai'&&u.x>495){hpYou=Math.max(0,hpYou-12);u.dead=true}});
+units.forEach(u=>{if(u.dead)return;if(u.side==='you'&&u.x>=495){hpAI=Math.max(0,hpAI-12);coins+=1;u.dead=true}else if(u.side==='ai'&&u.x<=25){hpYou=Math.max(0,hpYou-12);u.dead=true}});
 units=units.filter(u=>!u.dead);
 if(tick%4===0)hud();
 draw();
