@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Desi Game Club</title>
+<style>
+:root{--bg:#101522;--panel:#1b2435;--panel2:#222e43;--txt:#f4f6fb;--muted:#aab5c8;--gold:#ffc857;--green:#4bd6a0;--blue:#6ca8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#24314b,#101522 60%);color:var(--txt);font:15px system-ui,Arial;min-height:100vh}
+header{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:center;max-width:900px;margin:auto}
+h1{font-size:24px;margin:0}small,.muted{color:var(--muted)}main{max-width:900px;margin:auto;padding:12px 16px 90px}
+.hero{background:linear-gradient(135deg,#263b5d,#202b40);border:1px solid #3b4d69;border-radius:22px;padding:20px;margin-bottom:18px}
+.hero h2{margin:0 0 6px;font-size:22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game{background:var(--panel);border:1px solid #33415a;border-radius:18px;padding:14px;min-height:150px;cursor:pointer}
+.game:active,button:active{transform:scale(.98)}.emoji{font-size:36px}.game h3{margin:6px 0}.game p{font-size:13px;color:var(--muted);margin:0}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--gold);color:#202433;font-weight:800;font-size:14px;cursor:pointer}
+button.secondary{background:#33425d;color:white}button.green{background:var(--green)}button:disabled{opacity:.45}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.screen{display:none}.screen.active{display:block}
+.card{background:var(--panel);border:1px solid #33415a;border-radius:18px;padding:15px;margin:12px 0}
+canvas{width:100%;max-width:520px;display:block;margin:12px auto;background:#f5e7c6;border-radius:14px;touch-action:none}
+#board{background:#e7c78e}#bubble{background:#101c32}#sheep{background:#18233a}
+.status{text-align:center;font-weight:700;margin:12px 0}.adspace{position:fixed;bottom:0;left:0;right:0;height:38px;background:#0b101a;border-top:1px solid #30394a;display:flex;align-items:center;justify-content:center;color:#77839a;font-size:11px;letter-spacing:.4px}
+.pill{background:#2b3b55;border-radius:30px;padding:7px 11px;color:#dce6f6;font-size:12px}
+input{background:#111a29;border:1px solid #42516b;color:white;border-radius:10px;padding:11px;width:100%;margin:7px 0}
+@media(max-width:430px){.grid{gap:9px}.game{padding:11px;min-height:140px}h1{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div><h1>🎮 Desi Game Club</h1><small>4 games · Play against AI</small></div><span class="pill">MVP BUILD</span></header>
+<main>
+<section id="home" class="screen active">
+<div class="hero"><h2>Apna game chuno!</h2><div class="muted">AI ke against khelo. Easy, Medium aur Hard challenges.</div></div>
+<div class="grid">
+<div class="game" onclick="openGame('carrom')"><div class="emoji">🎯</div><h3>Carrom</h3><p>Striker aim karo, coins pocket karo.</p></div>
+<div class="game" onclick="openGame('ludo')"><div class="emoji">🎲</div><h3>Ludo</h3><p>Dice roll karo aur tokens race karao.</p></div>
+<div class="game" onclick="openGame('bubble')"><div class="emoji">🫧</div><h3>Bubble Shooter</h3><p>Same-color bubbles match karo.</p></div>
+<div class="game" onclick="openGame('sheep')"><div class="emoji">🐑</div><h3>Sheep Fight</h3><p>Lane choose karo aur opponent base par attack.</p></div>
+</div>
+<div class="card"><b>Game modes</b><p class="muted">AI practice mode. Online human multiplayer is not included.</p></div>
+</section>
+
+<section id="gameScreen" class="screen">
+<div class="row"><button class="secondary" onclick="goHome()">← Games</button><span class="pill" id="gameTitle">Game</span></div>
+<div class="card">
+<div class="row"><button class="green" onclick="setMode('solo')">🤖 Play vs AI</button><button class="secondary" onclick="showOnline()">Online</button></div>
+<div id="onlineBox" style="display:none;margin-top:12px"><b>Online room</b><p class="muted">Room-code and random matchmaking need the live game server. This prototype prepares the room interface.</p><input id="roomCode" placeholder="Enter friend's room code"><div class="row"><button onclick="onlineNotice()">Join room</button><button class="secondary" onclick="onlineNotice()">Create room</button><button class="secondary" onclick="onlineNotice()">Quick match</button></div><div id="onlineMsg" class="status"></div></div>
+</div>
+<div id="playArea"></div>
+</section>
+</main>
+<div class="adspace">ADVERTISEMENT SPACE · small banner slot · no gameplay overlay</div>
+<script>
+let current='',mode='solo',turn=0,score=0,ctx,canvas,gameState={},difficulty='medium';
+const titles={carrom:'🎯 Carrom',ludo:'🎲 Ludo',bubble:'🫧 Bubble Shooter',sheep:'🐑 Sheep Fight'};
+function openGame(g){current=g;document.getElementById('home').classList.remove('active');document.getElementById('gameScreen').classList.add('active');document.getElementById('gameTitle').textContent=titles[g];document.getElementById('onlineBox').style.display='none';setMode('solo')}
+function goHome(){document.getElementById('gameScreen').classList.remove('active');document.getElementById('home').classList.add('active')}
+function showOnline(){}
+function onlineNotice(){} function setDifficulty(d){difficulty=d;startGame()}
+function setMode(m){mode=m;document.getElementById('onlineBox').style.display=m==='solo'?'none':'block';if(m==='solo')startGame()}
+function startGame(){let a=document.getElementById('playArea');score=0;turn=0;
+if(current==='carrom')carrom(a);if(current==='ludo')ludo(a);if(current==='bubble')bubble(a);if(current==='sheep')sheep(a)}
+function makeCanvas(id,w,h){let c=document.createElement('canvas');c.id=id;c.width=w;c.height=h;document.getElementById('playArea').appendChild(c);return c}
+function msg(t){let d=document.createElement('div');d.className='status';d.textContent=t;document.getElementById('playArea').appendChild(d)}
+function carrom(a){a.innerHTML='<div class="card"><b>Carrom vs AI</b><p class="muted">Striker ko drag karke aim set karo, phir release karke shot lo. Pocket target coins.</p><div class="row"><span class="pill">Pocketed: <b id="pocketed">0</b></span><button class="secondary" onclick="startGame()">Reset board</button></div></div>';let c=makeCanvas('board',520,520),x=c.getContext('2d');let coins=[];for(let i=0;i<8;i++){let an=i*Math.PI/4;coins.push({x:260+Math.cos(an)*36,y:260+Math.sin(an)*36,r:11,hit:false})}coins.push({x:260,y:260,r:12,red:true,hit:false});let striker={x:260,y:450,r:16};let drag=false,pt=null,pocket=0;
+function draw(){x.clearRect(0,0,520,520);x.fillStyle='#c89555';x.fillRect(20,20,480,480);x.strokeStyle='#6b3e22';x.lineWidth=8;x.strokeRect(38,38,444,444);[[48,48],[472,48],[48,472],[472,472]].forEach(p=>{x.fillStyle='#3b2418';x.beginPath();x.arc(...p,18,0,7);x.fill()});coins.filter(o=>!o.hit).forEach(o=>{x.fillStyle=o.red?'#d94444':'#222';x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()});x.fillStyle='#315f9b';x.beginPath();x.arc(striker.x,striker.y,striker.r,0,7);x.fill();if(pt){x.strokeStyle='#315f9b';x.setLineDash([6,5]);x.beginPath();x.moveTo(striker.x,striker.y);x.lineTo(striker.x+(striker.x-pt.x)*1.4,striker.y+(striker.y-pt.y)*1.4);x.stroke();x.setLineDash([])}}
+function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*520/r.width,y:(e.clientY-r.top)*520/r.height}}
+c.onpointerdown=e=>{let p=pos(e);if(Math.hypot(p.x-striker.x,p.y-striker.y)<35){drag=true;pt=p;c.setPointerCapture(e.pointerId)}};
+c.onpointermove=e=>{if(drag)pt=pos(e)};
+c.onpointerup=e=>{if(!drag)return;drag=false;let p=pos(e),dx=striker.x-p.x,dy=striker.y-p.y;let speed=Math.min(95,Math.hypot(dx,dy)*1.25);coins.forEach(o=>{if(!o.hit&&Math.hypot(o.x-(striker.x+dx*.55),o.y-(striker.y+dy*.55))<o.r+speed*.18){o.hit=true;pocket++;document.getElementById('pocketed').textContent=pocket}});striker.x=260;striker.y=450;pt=null;draw();if(pocket>=5)msg('Practice complete! Great shots.');};draw()}
+function ludo(a){a.innerHTML='<div class="card"><b>Ludo vs 3 AI players</b><p class="muted">Dice roll karo. Har 6 par token board par aata hai. Teen AI racers ke against simplified race.</p><div class="row"><button onclick="rollLudo()">🎲 Roll dice</button><span class="pill" id="dice">Dice: —</span><span class="pill" id="ludoStep">Steps: 0</span></div></div>';let c=makeCanvas('board',520,520),x=c.getContext('2d'),step=0;function draw(){x.fillStyle='#f4e4c4';x.fillRect(0,0,520,520);let colors=['#d84c4c','#3d83d5','#55a86b','#e7bd43'];let centers=[[135,135],[385,135],[135,385],[385,385]];centers.forEach((p,i)=>{x.fillStyle=colors[i];x.fillRect(p[0]-90,p[1]-90,180,180)});x.fillStyle='#fff';x.fillRect(205,205,110,110);x.fillStyle='#333';x.font='bold 20px sans-serif';x.fillText('LUDO',230,265);for(let i=0;i<Math.min(step,20);i++){let ang=i*Math.PI/10;x.fillStyle='#26354d';x.beginPath();x.arc(260+Math.cos(ang)*150,260+Math.sin(ang)*150,10,0,7);x.fill()}}draw();window.rollLudo=()=>{let n=1+Math.floor(Math.random()*6);if(n===6||step>0)step+=n;document.getElementById('dice').textContent='Dice: '+n;document.getElementById('ludoStep').textContent='Steps: '+step;draw();if(step>=40)msg('You completed the practice race!')}}
+function bubble(a){a.innerHTML='<div class="card"><b>Bubble Shooter · AI challenge</b><p class="muted">Aim with your finger and tap to shoot. AI challenge levels mein 3+ same-color bubbles match karo.</p><div class="row"><span class="pill">Score: <b id="bscore">0</b></span><button class="secondary" onclick="startGame()">New round</button></div></div>';let c=makeCanvas('bubble',520,560),x=c.getContext('2d'),colors=['#ff5c78','#ffc857','#52d6a5','#6ca8ff','#b18cff'],grid=[];for(let r=0;r<6;r++)for(let col=0;col<9;col++)grid.push({r,c:col,color:colors[Math.floor(Math.random()*colors.length)]});let next=colors[Math.floor(Math.random()*5)],score=0;function draw(){x.fillStyle='#101c32';x.fillRect(0,0,520,560);grid.forEach(o=>{x.fillStyle=o.color;x.beginPath();x.arc(30+o.c*57+(o.r%2)*28,35+o.r*48,21,0,7);x.fill()});x.fillStyle=next;x.beginPath();x.arc(260,510,22,0,7);x.fill();x.fillStyle='white';x.font='16px sans-serif';x.fillText('Tap to shoot',205,550)}c.onclick=e=>{let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*520/r.width,py=(e.clientY-r.top)*560/r.height;let col=Math.max(0,Math.min(8,Math.round((px-30)/57)));let row=Math.max(0,Math.min(10,Math.round((py-35)/48)));let same=grid.filter(o=>o.c===col&&Math.abs(o.r-row)<=1&&o.color===next);if(same.length>=1){grid=grid.filter(o=>!same.includes(o));score+=same.length*10}else{grid.push({r:Math.min(9,row),c:col,color:next})}document.getElementById('bscore').textContent=score;next=colors[Math.floor(Math.random()*5)];draw();if(grid.length===0)msg('Amazing! Board cleared.')} ;draw()}
+function sheep(a){a.innerHTML='<div class="card"><b>Sheep Fight vs AI</b><p class="muted">Lane tap karo. Tumhari sheep opponent base ki taraf chalegi. AI tumhare against sheep bhejega.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">Opponent: <b id="hp2">100</b></span></div></div>';let c=makeCanvas('sheep',520,440),x=c.getContext('2d'),hp1=100,hp2=100,lanes=[[],[],[]],tick=0;function draw(){x.fillStyle='#18233a';x.fillRect(0,0,520,440);for(let i=0;i<3;i++){x.fillStyle=i%2?'#263650':'#202e46';x.fillRect(12,35+i*125,496,110);x.fillStyle='#9eb0ca';x.font='14px sans-serif';x.fillText('LANE '+(i+1),20,55+i*125)}x.fillStyle='#d44d58';x.fillRect(5,35,16,360);x.fillStyle='#4cbb8b';x.fillRect(499,35,16,360);lanes.forEach((arr,i)=>arr.forEach(s=>{x.font='30px sans-serif';x.fillText('🐑',s.x,105+i*125)}))}c.onclick=e=>{let r=c.getBoundingClientRect(),y=(e.clientY-r.top)*440/r.height,i=Math.max(0,Math.min(2,Math.floor((y-35)/125)));lanes[i].push({x:35,side:1});draw()};let timer=setInterval(()=>{tick++;lanes.forEach(arr=>arr.forEach(s=>s.x+=s.side===1?8:-8));if(tick%(difficulty==='easy'?4:difficulty==='hard'?2:3)===0){let i=Math.floor(Math.random()*3);lanes[i].push({x:480,side:-1})}lanes.forEach(arr=>{arr.forEach(s=>{if(s.side===1&&s.x>480){hp2=Math.max(0,hp2-10);s.x=-100}else if(s.side===-1&&s.x<30){hp1=Math.max(0,hp1-10);s.x=-100}})});document.getElementById('hp1').textContent=hp1;document.getElementById('hp2').textContent=hp2;draw();if(hp1===0||hp2===0){clearInterval(timer);msg(hp2===0?'You win!':'AI wins!')}} ,500);draw()}
+</script></body></html>
