@@ -302,57 +302,48 @@ seedBoard();currentColor=randomColor();nextColor=randomColor();draw();raf=reques
 }
 function sheep(a){
 if(window.__sheepStop)window.__sheepStop();
-a.innerHTML='<div class="card"><b>Sheep Fight · You vs AI</b><p class="muted">3 lanes mein sheep bhejo. Apni sheep lane par tap karke bhejo; same lane mein takraane par fight hogi. Opponent base ko damage do, apne base ko bachao.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><button id="sheepSend" class="green">🐑 Send sheep · 10</button><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Lane choose karo ya Send button dabao.</div></div>';
-const c=makeCanvas('sheep',520,440),x=c.getContext('2d');
+a.innerHTML='<div class="card"><b>Sheep Fight · Front Battle vs AI</b><p class="muted">Lambi battlefield mein tum neeche se sheep bhejo. AI saamne upar se tumhari taraf sheep bhejega. Teen lanes mein se lane chuno aur attack karo.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><button id="sheepSend" class="green">🐑 Send sheep · 10</button><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Lane choose karo, phir sheep bhejo.</div></div>';
+const c=makeCanvas('sheep',440,640),x=c.getContext('2d');
 let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0;
-const laneY=[105,220,335],laneNames=['TOP','MIDDLE','BOTTOM'];
+const laneX=[88,220,352],laneNames=['LEFT','MIDDLE','RIGHT'];
 const settings=difficulty==='easy'?{aiRate:190,aiPower:.8}:difficulty==='hard'?{aiRate:95,aiPower:1.25}:{aiRate:140,aiPower:1};
 function hint(t){let el=document.getElementById('sheepHint');if(el)el.textContent=t}
 function hud(){document.getElementById('hp1').textContent=hpYou;document.getElementById('hp2').textContent=hpAI;document.getElementById('sheepCoins').textContent=coins;document.getElementById('sheepEnergy').textContent=energy;document.getElementById('sheepSend').disabled=energy<10||over}
-function spawn(side,lane){
-units.push({id:Math.random(),side,lane,x:side==='you'?34:486,hp:side==='you'?34:34,max:34,damage:10,speed:side==='you'?1.25:1.05*settings.aiPower,attack:0,dead:false});
-}
-function sendYou(){if(over||energy<10)return;energy-=10;spawn('you',selected);hint('Tumhari sheep '+laneNames[selected]+' lane mein aa rahi hai!');hud();draw()}
+function spawn(side,lane){units.push({id:Math.random(),side,lane,x:laneX[lane],y:side==='you'?590:50,hp:34,max:34,damage:10,speed:side==='you'?1.25:1.05*settings.aiPower,attack:0,dead:false})}
+function sendYou(){if(over||energy<10)return;energy-=10;spawn('you',selected);hint('Tumhari sheep '+laneNames[selected]+' lane mein saamne ki taraf ja rahi hai!');hud();draw()}
 document.getElementById('sheepSend').onclick=sendYou;
 function draw(){
-x.clearRect(0,0,520,440);x.fillStyle='#18233a';x.fillRect(0,0,520,440);
-laneY.forEach((cy,i)=>{x.fillStyle=i===selected?'#354e70':i%2?'#263650':'#202e46';x.fillRect(12,cy-48,496,96);x.strokeStyle=i===selected?'#ffc857':'#52617a';x.lineWidth=i===selected?3:1;x.strokeRect(12,cy-48,496,96);x.fillStyle='#cbd6e8';x.font='bold 12px sans-serif';x.fillText(laneNames[i],22,cy-31)});
-x.fillStyle='#c84b59';x.fillRect(5,45,18,300);x.fillStyle='#4cbb8b';x.fillRect(497,45,18,300);
-x.fillStyle='#fff';x.font='bold 12px sans-serif';x.fillText('AI BASE',3,365);x.fillText('YOUR BASE',456,365);
-units.filter(u=>!u.dead).forEach(u=>{let cy=laneY[u.lane];x.font='29px sans-serif';x.textAlign='center';x.fillText('🐑',u.x,cy+10);x.fillStyle=u.side==='you'?'#61d5a5':'#ff7a82';x.fillRect(u.x-16,cy-25,32,4);x.fillStyle='#263044';x.fillRect(u.x-16,cy-25,32,4);x.fillStyle=u.side==='you'?'#61d5a5':'#ff7a82';x.fillRect(u.x-16,cy-25,32*Math.max(0,u.hp/u.max),4)});
-x.textAlign='left';x.fillStyle='#f3f5fa';x.font='13px sans-serif';x.fillText('Tap a lane to select it',165,420);
+x.clearRect(0,0,440,640);x.fillStyle='#18233a';x.fillRect(0,0,440,640);
+x.fillStyle='#c84b59';x.fillRect(12,8,416,28);x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('AI BASE',220,28);
+x.fillStyle='#4cbb8b';x.fillRect(12,604,416,28);x.fillStyle='#fff';x.fillText('YOUR BASE',220,625);
+laneX.forEach((cx,i)=>{x.fillStyle=i===selected?'#354e70':i%2?'#263650':'#202e46';x.fillRect(cx-55,44,110,556);x.strokeStyle=i===selected?'#ffc857':'#52617a';x.lineWidth=i===selected?3:1;x.strokeRect(cx-55,44,110,556);x.fillStyle='#cbd6e8';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
+x.fillStyle='rgba(255,255,255,.55)';x.font='12px sans-serif';x.fillText('AI approaches from here ↓',220,86);x.fillText('↑ Your sheep advance',220,585);
+units.filter(u=>!u.dead).forEach(u=>{x.textAlign='center';x.font='30px sans-serif';x.fillText(u.side==='you'?'🐑':'🐏',u.x,u.y+10);x.fillStyle='#263044';x.fillRect(u.x-19,u.y-25,38,5);x.fillStyle=u.side==='you'?'#61d5a5':'#ff7a82';x.fillRect(u.x-19,u.y-25,38*Math.max(0,u.hp/u.max),5)});
+x.textAlign='left';
 }
 function endGame(){over=true;units=[];hint(hpAI<=0?'🏆 You win! AI base destroyed.':'AI wins! Your base was destroyed.');hud();draw()}
 function collideAndFight(){
-for(let lane=0;lane<3;lane++){
-let row=units.filter(u=>!u.dead&&u.lane===lane);
+for(let lane=0;lane<3;lane++){let row=units.filter(u=>!u.dead&&u.lane===lane);
 for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
-let p=row[i],q=row[j];if(p.side===q.side||Math.abs(p.x-q.x)>36)continue;
-let friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q;
-const mid=(friendly.x+enemy.x)/2;
-friendly.x=mid-17;enemy.x=mid+17;
-friendly.attack++;enemy.attack++;
+let p=row[i],q=row[j];if(p.side===q.side||Math.abs(p.y-q.y)>36)continue;
+let friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q,mid=(friendly.y+enemy.y)/2;
+friendly.y=mid+18;enemy.y=mid-18;friendly.attack++;enemy.attack++;
 if(friendly.attack>=18){enemy.hp-=friendly.damage;friendly.attack=0}
 if(enemy.attack>=18){friendly.hp-=enemy.damage;enemy.attack=0}
 if(friendly.hp<=0)friendly.dead=true;if(enemy.hp<=0)enemy.dead=true;
-}
-}
+}}
 }
 function loop(){
-if(stopped||over)return;
-tick++;
+if(stopped||over)return;tick++;
 if(tick%5===0){energy=Math.min(50,energy+1);energyAI=Math.min(50,energyAI+1)}
 if(tick-lastAI>settings.aiRate&&energyAI>=10){let lane=Math.floor(Math.random()*3);spawn('ai',lane);lastAI=tick;energyAI-=10}
-units.forEach(u=>{if(u.dead)return;let engaged=units.some(o=>!o.dead&&o.side!==u.side&&o.lane===u.lane&&Math.abs(o.x-u.x)<35);if(!engaged)u.x+=u.side==='you'?u.speed:-u.speed});
+units.forEach(u=>{if(u.dead)return;let engaged=units.some(o=>!o.dead&&o.side!==u.side&&o.lane===u.lane&&Math.abs(o.y-u.y)<39);if(!engaged)u.y+=u.side==='you'?-u.speed:u.speed});
 collideAndFight();
-units.forEach(u=>{if(u.dead)return;if(u.side==='you'&&u.x>=495){hpAI=Math.max(0,hpAI-12);coins+=1;u.dead=true}else if(u.side==='ai'&&u.x<=25){hpYou=Math.max(0,hpYou-12);u.dead=true}});
-units=units.filter(u=>!u.dead);
-if(tick%4===0)hud();
-draw();
-if(hpYou<=0||hpAI<=0){endGame();return}
-raf=requestAnimationFrame(loop);
+units.forEach(u=>{if(u.dead)return;if(u.side==='you'&&u.y<=30){hpAI=Math.max(0,hpAI-12);coins++;u.dead=true}else if(u.side==='ai'&&u.y>=610){hpYou=Math.max(0,hpYou-12);u.dead=true}});
+units=units.filter(u=>!u.dead);if(tick%4===0)hud();draw();
+if(hpYou<=0||hpAI<=0){endGame();return}raf=requestAnimationFrame(loop);
 }
-c.onclick=e=>{if(over)return;let r=c.getBoundingClientRect(),y=(e.clientY-r.top)*440/r.height;let lane=Math.max(0,Math.min(2,Math.floor((y-57)/115)));selected=lane;hint(laneNames[lane]+' lane selected. Send sheep dabao.');draw()};
+c.onclick=e=>{if(over)return;let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*440/r.width,lane=0;if(Math.abs(px-laneX[1])<Math.abs(px-laneX[lane]))lane=1;if(Math.abs(px-laneX[2])<Math.abs(px-laneX[lane]))lane=2;selected=lane;hint(laneNames[lane]+' lane selected. Send sheep dabao.');draw()};
 window.__sheepStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
 hud();draw();raf=requestAnimationFrame(loop);
 }
