@@ -229,13 +229,19 @@ let dropped=0;for(let [k,o] of grid)if(!connected.has(k)){grid.delete(k);dropped
 score+=dropped*20;return dropped;
 }
 function attach(px,py){
-let best=null,dist=Infinity;
-for(let r=0;r<ROWS;r++)for(let col=0;col<COLS;col++)if(!get(r,col)){
-let p=cell(r,col),d=Math.hypot(px-p.x,py-p.y);if(d<dist){dist=d;best={r,col}}
+let candidates=[],dist=Infinity,anchor=null;
+for(const o of grid.values()){const p=cell(o.r,o.col),d=Math.hypot(px-p.x,py-p.y);if(d<dist){dist=d;anchor=o}}
+if(anchor){
+for(const [r,col] of neighbors(anchor.r,anchor.col))if(!get(r,col))candidates.push({r,col});
+}else{
+for(let col=0;col<COLS;col++)if(!get(0,col))candidates.push({r:0,col});
 }
-if(best&&best.r<ROWS){set(best.r,best.col,projectile.color);let group=groupFrom(best.r,best.col,projectile.color);
+let best=null,bestDist=Infinity;
+for(const spot of candidates){const p=cell(spot.r,spot.col),d=Math.hypot(px-p.x,py-p.y);if(d<bestDist){bestDist=d;best=spot}}
+if(best){
+set(best.r,best.col,projectile.color);let group=groupFrom(best.r,best.col,projectile.color);
 if(group.length>=3){group.forEach(o=>grid.delete(key(o.r,o.col)));score+=group.length*10;let dropped=removeFloating();if(dropped)score+=dropped*10;misses=0}else misses++;
-}
+}else{misses++}
 projectile=null;shots++;document.getElementById('bscore').textContent=score;document.getElementById('bshots').textContent=shots;
 if(grid.size===0){level++;document.getElementById('blevel').textContent=level;setHint('Level clear! Agla level shuru.');seedBoard();misses=0}
 else if(misses>=6){pushRows();misses=0}
@@ -253,9 +259,11 @@ x.clearRect(0,0,520,560);let grad=x.createLinearGradient(0,0,0,560);grad.addColo
 x.strokeStyle='#40516d';x.lineWidth=2;x.beginPath();x.moveTo(12,480);x.lineTo(508,480);x.stroke();
 for(let o of grid.values()){let p=cell(o.r,o.col);x.beginPath();x.arc(p.x,p.y,R,0,Math.PI*2);x.fillStyle=o.color;x.fill();x.strokeStyle='rgba(255,255,255,.65)';x.lineWidth=2;x.stroke();x.beginPath();x.arc(p.x-6,p.y-7,5,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.45)';x.fill()}
 if(aim&&!projectile&&!locked){x.strokeStyle='rgba(255,255,255,.7)';x.setLineDash([7,6]);x.lineWidth=2;x.beginPath();x.moveTo(shooter.x,shooter.y);x.lineTo(aim.x,aim.y);x.stroke();x.setLineDash([])}
-x.fillStyle='#e4eaf4';x.beginPath();x.arc(shooter.x,shooter.y,15,0,Math.PI*2);x.fill();
-x.beginPath();x.arc(225,526,12,0,Math.PI*2);x.fillStyle=currentColor;x.fill();x.beginPath();x.arc(295,526,9,0,Math.PI*2);x.fillStyle=nextColor;x.fill();
-if(projectile){x.beginPath();x.arc(projectile.x,projectile.y,R,0,Math.PI*2);x.fillStyle=projectile.color;x.fill();x.strokeStyle='#fff';x.stroke()}
+x.fillStyle='#263a59';x.beginPath();x.moveTo(238,548);x.lineTo(282,548);x.lineTo(270,500);x.lineTo(250,500);x.closePath();x.fill();
+if(!projectile){x.beginPath();x.arc(shooter.x,shooter.y-3,17,0,Math.PI*2);x.fillStyle=currentColor;x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke()}
+x.beginPath();x.arc(350,515,15,0,Math.PI*2);x.fillStyle=nextColor;x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+x.fillStyle='#fff';x.font='bold 12px sans-serif';x.textAlign='center';x.fillText('CURRENT',260,555);x.fillText('NEXT',350,555);
+if(projectile){x.beginPath();x.arc(projectile.x,projectile.y,R,0,Math.PI*2);x.fillStyle=projectile.color;x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}
 }
 function aimPoint(e){let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*520/r.width,py=(e.clientY-r.top)*560/r.height;let dx=px-shooter.x,dy=py-shooter.y;if(dy> -18)dy=-18;let len=Math.hypot(dx,dy)||1;return{x:shooter.x+dx/len*220,y:shooter.y+dy/len*220}}
 function fire(){
