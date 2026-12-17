@@ -306,62 +306,84 @@ seedBoard();currentColor=randomColor();nextColor=randomColor();draw();raf=reques
 }
 function sheep(a){
 if(window.__sheepStop)window.__sheepStop();
-a.innerHTML='<div class="card"><b>Sheep Fight · Front Battle vs AI</b><p class="muted">Lambi battlefield mein tum neeche se sheep bhejo. AI saamne upar se tumhari taraf sheep bhejega. Teen lanes mein se lane chuno aur attack karo.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row"><button id="sheepSend" class="green">🐑 Send sheep · 10</button><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Lane choose karo, phir sheep bhejo.</div></div>';
+a.innerHTML='<div class="card"><b>Sheep Fight · Push Battle vs AI</b><p class="muted">Lane par tap karo — sheep khud aayegi. Apni line ki power badhao aur opponent ko uske base ki taraf dhakelo.</p><div class="row"><span class="pill">Your base: <b id="hp1">100</b></span><span class="pill">AI base: <b id="hp2">100</b></span><span class="pill">Coins: <b id="sheepCoins">0</b></span><button class="secondary" onclick="startGame()">Restart</button></div><div class="row" style="align-items:center"><span class="pill">NEXT SHEEP <b id="nextSheep">🐑 Normal · 1×</b></span><span class="pill">Tap cooldown: <b id="sheepCooldown">Ready</b></span><span class="pill">Energy: <b id="sheepEnergy">30</b></span></div><div id="sheepHint" class="status">Kisi bhi lane par tap karke sheep bhejo.</div></div>';
 const c=makeCanvas('sheep',440,640),x=c.getContext('2d');
-let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0;
+let hpYou=100,hpAI=100,energy=30,energyAI=30,coins=0,selected=1,units=[],tick=0,raf=0,stopped=false,over=false,lastAI=0,lastSpawn=-9999,aiLastSpawn=-9999;
 const laneX=[88,220,352],laneNames=['LEFT','MIDDLE','RIGHT'];
+const types=[
+ {id:'normal',emoji:'🐑',name:'Normal',power:1,cooldown:1200,color:'#f2f2f2'},
+ {id:'fat',emoji:'🐏',name:'Moti',power:3,cooldown:1200,color:'#ffd27a'},
+ {id:'golden',emoji:'🐑',name:'Golden',power:5,cooldown:3000,color:'#ffcf32'}
+];
+const queue=['normal','normal','fat','normal','golden','fat','normal','normal','golden'];
+let queueIndex=0;
 const settings=difficulty==='easy'?{aiRate:190,aiPower:.8}:difficulty==='hard'?{aiRate:95,aiPower:1.25}:{aiRate:140,aiPower:1};
+function typeOf(id){return types.find(t=>t.id===id)||types[0]}
+function nextType(){return typeOf(queue[queueIndex%queue.length])}
 function hint(t){let el=document.getElementById('sheepHint');if(el)el.textContent=t}
-function hud(){document.getElementById('hp1').textContent=hpYou;document.getElementById('hp2').textContent=hpAI;document.getElementById('sheepCoins').textContent=coins;document.getElementById('sheepEnergy').textContent=energy;document.getElementById('sheepSend').disabled=energy<10||over}
-function spawn(side,lane){units.push({id:Math.random(),side,lane,x:laneX[lane],y:side==='you'?590:50,hp:34,max:34,damage:10,speed:side==='you'?1.25:1.05*settings.aiPower,attack:0,dead:false})}
-function sendYou(){if(over||energy<10)return;energy-=10;spawn('you',selected);hint('Tumhari sheep '+laneNames[selected]+' lane mein saamne ki taraf ja rahi hai!');hud();draw()}
-document.getElementById('sheepSend').onclick=sendYou;
+function hud(){
+document.getElementById('hp1').textContent=hpYou;document.getElementById('hp2').textContent=hpAI;document.getElementById('sheepCoins').textContent=coins;document.getElementById('sheepEnergy').textContent=energy;
+const n=nextType();document.getElementById('nextSheep').textContent=n.emoji+' '+n.name+' · '+n.power+'×';
+const wait=Math.max(0,(typeOf(queue[queueIndex%queue.length]).cooldown-(tick-lastSpawn)*1000/60));
+document.getElementById('sheepCooldown').textContent=wait>0?(wait/1000).toFixed(1)+'s':'Ready';
+}
+function spawn(side,lane,typeId){
+const t=typeOf(typeId);units.push({id:Math.random(),side,lane,x:laneX[lane],y:side==='you'?570:72,type:t.id,emoji:t.emoji,power:t.power,speed:side==='you'?1.15:1.05*settings.aiPower});
+}
+function sendYou(){
+if(over)return;
+const t=nextType(),elapsed=(tick-lastSpawn)*1000/60;
+if(elapsed<t.cooldown){hint('Agli '+t.name+' sheep ke liye '+((t.cooldown-elapsed)/1000).toFixed(1)+' second rukna hoga.');return}
+if(energy<10){hint('Energy recharge hone do.');return}
+energy-=10;spawn('you',selected,t.id);lastSpawn=tick;queueIndex++;
+hint(t.name+' sheep '+laneNames[selected]+' lane mein aa gayi! Power '+t.power+'×.');hud();draw();
+}
 function draw(){
 x.clearRect(0,0,440,640);let bg=x.createLinearGradient(0,0,440,640);bg.addColorStop(0,'#244d43');bg.addColorStop(.48,'#1d684c');bg.addColorStop(1,'#174638');x.fillStyle=bg;x.fillRect(0,0,440,640);
 x.fillStyle='#a93448';x.fillRect(10,7,420,34);x.fillStyle='#ff8792';x.fillRect(16,13,408,22);x.fillStyle='#54202b';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('⚔ AI BASE ⚔',220,29);
 x.fillStyle='#167b54';x.fillRect(10,599,420,34);x.fillStyle='#5ce0a3';x.fillRect(16,605,408,22);x.fillStyle='#103d31';x.fillText('★ YOUR BASE ★',220,621);
-laneX.forEach((cx,i)=>{let laneGrad=x.createLinearGradient(cx-55,0,cx+55,0);laneGrad.addColorStop(0,i===selected?'#b7a34b':'#527a50');laneGrad.addColorStop(.5,i===selected?'#e0c66b':'#71965b');laneGrad.addColorStop(1,i===selected?'#b7a34b':'#527a50');x.fillStyle=laneGrad;x.fillRect(cx-55,44,110,555);x.strokeStyle=i===selected?'#fff08a':'#a6c58a';x.lineWidth=i===selected?4:2;x.strokeRect(cx-55,44,110,555);x.setLineDash([8,9]);x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;x.beginPath();x.moveTo(cx,82);x.lineTo(cx,585);x.stroke();x.setLineDash([]);x.fillStyle='#f4f8df';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
+laneX.forEach((cx,i)=>{let g=x.createLinearGradient(cx-55,0,cx+55,0);g.addColorStop(0,i===selected?'#b7a34b':'#527a50');g.addColorStop(.5,i===selected?'#e0c66b':'#71965b');g.addColorStop(1,i===selected?'#b7a34b':'#527a50');x.fillStyle=g;x.fillRect(cx-55,44,110,555);x.strokeStyle=i===selected?'#fff08a':'#a6c58a';x.lineWidth=i===selected?4:2;x.strokeRect(cx-55,44,110,555);x.setLineDash([8,9]);x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;x.beginPath();x.moveTo(cx,82);x.lineTo(cx,585);x.stroke();x.setLineDash([]);x.fillStyle='#f4f8df';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
 x.fillStyle='rgba(255,255,255,.82)';x.font='bold 12px sans-serif';x.fillText('AI ATTACK ↓',220,91);x.fillText('↑ YOUR ATTACK',220,585);
-units.filter(u=>!u.dead).forEach(u=>{x.textAlign='center';x.font='30px sans-serif';x.fillText(u.side==='you'?'🐑':'🐏',u.x,u.y+10);x.fillStyle='#263044';x.fillRect(u.x-19,u.y-25,38,5);x.fillStyle=u.side==='you'?'#61d5a5':'#ff7a82';x.fillRect(u.x-19,u.y-25,38*Math.max(0,u.hp/u.max),5)});
+units.forEach(u=>{const t=typeOf(u.type);x.textAlign='center';if(u.type==='golden'){x.beginPath();x.arc(u.x,u.y,23,0,Math.PI*2);x.fillStyle='rgba(255,207,50,.28)';x.fill();x.strokeStyle='#ffcf32';x.lineWidth=2;x.stroke()}x.font=u.type==='fat'?'36px sans-serif':'30px sans-serif';x.fillText(u.emoji,u.x,u.y+10);x.font='bold 11px sans-serif';x.fillStyle=u.type==='golden'?'#ffe16a':u.type==='fat'?'#ffe0a0':'#fff';x.fillText(t.power+'×',u.x,u.y-23)});
 x.textAlign='left';
 }
-function endGame(){over=true;units=[];hint(hpAI<=0?'🏆 You win! AI base destroyed.':'AI wins! Your base was destroyed.');hud();draw()}
-function collideAndFight(){
+function endGame(){over=true;hint(hpAI<=0?'🏆 You win! AI base pushed back.':'AI wins! Your base was pushed back.');hud();draw()}
+function resolveLanes(){
 for(let lane=0;lane<3;lane++){
-const row=units.filter(u=>!u.dead&&u.lane===lane);
-const used=new Set();
-const pairs=[];
-for(const p of row)for(const q of row){
-if(p.side==='you'&&q.side==='ai'&&!used.has(p)&&!used.has(q)){
-const distance=Math.abs(p.y-q.y);
-if(distance<44)pairs.push({p,q,distance});
-}}
-pairs.sort((a,b)=>a.distance-b.distance);
-for(const pair of pairs){
-const {p,q}=pair;if(used.has(p)||used.has(q)||p.dead||q.dead)continue;
-used.add(p);used.add(q);
-const friendly=p.side==='you'?p:q,enemy=p.side==='ai'?p:q;
-const mid=(friendly.y+enemy.y)/2;
-friendly.y=mid+18;enemy.y=mid-18;
-friendly.attack++;enemy.attack++;
-if(friendly.attack>=18){enemy.hp-=friendly.damage;friendly.attack=0}
-if(enemy.attack>=18){friendly.hp-=enemy.damage;enemy.attack=0}
-if(friendly.hp<=0)friendly.dead=true;
-if(enemy.hp<=0)enemy.dead=true;
+const row=units.filter(u=>u.lane===lane);
+const yours=row.filter(u=>u.side==='you').sort((a,b)=>a.y-b.y);
+const theirs=row.filter(u=>u.side==='ai').sort((a,b)=>b.y-a.y);
+const pYou=yours.reduce((v,u)=>v+u.power,0),pAI=theirs.reduce((v,u)=>v+u.power,0);
+const frontYou=yours[0],frontAI=theirs[0];
+if(frontYou&&frontAI&&frontAI.y-frontYou.y<78){
+const gap=Math.max(0,frontAI.y-frontYou.y-34);
+if(pYou>pAI){const push=Math.min(1.25,.25+(pYou-pAI)*.12);theirs.forEach(u=>u.y=Math.min(580,u.y+push));yours.forEach(u=>u.y=Math.max(55,u.y-.18))}
+else if(pAI>pYou){const push=Math.min(1.25,.25+(pAI-pYou)*.12);yours.forEach(u=>u.y=Math.max(580,u.y+push));theirs.forEach(u=>u.y=Math.min(55,u.y-.18))}
+}else{
+yours.forEach((u,i)=>{const target=570-i*38;if(u.y>target)u.y-=u.speed});
+theirs.forEach((u,i)=>{const target=72+i*38;if(u.y<target)u.y+=u.speed});
 }
+yours.forEach((u,i)=>{if(i>0)u.y=Math.max(u.y,yours[i-1].y+38)});
+theirs.forEach((u,i)=>{if(i>0)u.y=Math.min(u.y,theirs[i-1].y-38)});
 }
 }
 function loop(){
 if(stopped||over)return;tick++;
 if(tick%5===0){energy=Math.min(50,energy+1);energyAI=Math.min(50,energyAI+1)}
-if(tick-lastAI>settings.aiRate&&energyAI>=10){let lane=Math.floor(Math.random()*3);spawn('ai',lane);lastAI=tick;energyAI-=10}
-units.forEach(u=>{if(u.dead)return;let engaged=units.some(o=>!o.dead&&o.side!==u.side&&o.lane===u.lane&&Math.abs(o.y-u.y)<39);if(!engaged)u.y+=u.side==='you'?-u.speed:u.speed});
-collideAndFight();
-units.forEach(u=>{if(u.dead)return;if(u.side==='you'&&u.y<=30){hpAI=Math.max(0,hpAI-12);coins++;u.dead=true}else if(u.side==='ai'&&u.y>=610){hpYou=Math.max(0,hpYou-12);u.dead=true}});
-units=units.filter(u=>!u.dead);if(tick%4===0)hud();draw();
+if(tick-lastAI>settings.aiRate&&energyAI>=10){
+const lane=Math.floor(Math.random()*3),roll=Math.random(),kind=roll<.08?'golden':roll<.28?'fat':'normal';
+if((tick-aiLastSpawn)>=typeOf(kind).cooldown*60/1000){spawn('ai',lane,kind);lastAI=tick;aiLastSpawn=tick;energyAI-=10}
+}
+resolveLanes();
+units=units.filter(u=>{
+if(u.side==='you'&&u.y<=49){hpAI=Math.max(0,hpAI-12*u.power);coins+=u.power;return false}
+if(u.side==='ai'&&u.y>=590){hpYou=Math.max(0,hpYou-12*u.power);return false}
+return true;
+});
+if(tick%4===0)hud();draw();
 if(hpYou<=0||hpAI<=0){endGame();return}raf=requestAnimationFrame(loop);
 }
-c.onclick=e=>{if(over)return;let r=c.getBoundingClientRect(),px=(e.clientX-r.left)*440/r.width,lane=0;if(Math.abs(px-laneX[1])<Math.abs(px-laneX[lane]))lane=1;if(Math.abs(px-laneX[2])<Math.abs(px-laneX[lane]))lane=2;selected=lane;hint(laneNames[lane]+' lane selected. Send sheep dabao.');draw()};
+c.onclick=e=>{if(over)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*440/r.width;let lane=0;if(Math.abs(px-laneX[1])<Math.abs(px-laneX[lane]))lane=1;if(Math.abs(px-laneX[2])<Math.abs(px-laneX[lane]))lane=2;selected=lane;sendYou();draw()};
 window.__sheepStop=()=>{stopped=true;if(raf)cancelAnimationFrame(raf)};
 hud();draw();raf=requestAnimationFrame(loop);
 }
