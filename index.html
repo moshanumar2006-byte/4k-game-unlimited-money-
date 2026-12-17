@@ -4,19 +4,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Desi Game Club</title>
 <style>
-:root{--bg:#101522;--panel:#1b2435;--panel2:#222e43;--txt:#f4f6fb;--muted:#aab5c8;--gold:#ffc857;--green:#4bd6a0;--blue:#6ca8ff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#24314b,#101522 60%);color:var(--txt);font:15px system-ui,Arial;min-height:100vh}
+:root{--bg:#0b1020;--panel:#17243a;--panel2:#223653;--txt:#f7f9ff;--muted:#b8c7dc;--gold:#ffd166;--green:#50e3a4;--blue:#69b7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#34517a 0%,#17243b 38%,#090e1b 78%);color:var(--txt);font:15px system-ui,Arial;min-height:100vh}
 header{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:center;max-width:900px;margin:auto}
 h1{font-size:24px;margin:0}small,.muted{color:var(--muted)}main{max-width:900px;margin:auto;padding:12px 16px 90px}
-.hero{background:linear-gradient(135deg,#263b5d,#202b40);border:1px solid #3b4d69;border-radius:22px;padding:20px;margin-bottom:18px}
+.hero{background:linear-gradient(125deg,#285b82 0%,#394b83 52%,#593e78 100%);border:1px solid #6485b3;border-radius:22px;padding:22px;margin-bottom:18px;box-shadow:0 12px 30px #0005}
 .hero h2{margin:0 0 6px;font-size:22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.game{background:var(--panel);border:1px solid #33415a;border-radius:18px;padding:14px;min-height:150px;cursor:pointer}
+.game{background:linear-gradient(145deg,#213653,#152238);border:1px solid #456080;border-radius:18px;padding:14px;min-height:150px;cursor:pointer;box-shadow:0 7px 18px #0003;transition:transform .16s,border-color .16s,filter .16s}.game:nth-child(1){background:linear-gradient(145deg,#704b2d,#342a2a);border-color:#bd8b55}.game:nth-child(2){background:linear-gradient(145deg,#245d83,#26345f);border-color:#68a9d5}.game:nth-child(3){background:linear-gradient(145deg,#533c83,#243c69);border-color:#a18be0}.game:nth-child(4){background:linear-gradient(145deg,#28694e,#1c3e43);border-color:#62c89a}.game:hover{filter:brightness(1.12);transform:translateY(-2px)}
 .game:active,button:active{transform:scale(.98)}.emoji{font-size:36px}.game h3{margin:6px 0}.game p{font-size:13px;color:var(--muted);margin:0}
 button{border:0;border-radius:12px;padding:12px 16px;background:var(--gold);color:#202433;font-weight:800;font-size:14px;cursor:pointer}
 button.secondary{background:#33425d;color:white}button.green{background:var(--green)}button:disabled{opacity:.45}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.screen{display:none}.screen.active{display:block}
-.card{background:var(--panel);border:1px solid #33415a;border-radius:18px;padding:15px;margin:12px 0}
-canvas{width:100%;max-width:520px;display:block;margin:12px auto;background:#f5e7c6;border-radius:14px;touch-action:none}
+.card{background:linear-gradient(145deg,#1c2b43,#131e31);border:1px solid #3b506d;border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 8px 20px #0002}
+canvas{width:100%;max-width:520px;display:block;margin:12px auto;background:#f5e7c6;border:3px solid #60728f;border-radius:17px;box-shadow:0 12px 28px #0005;touch-action:none}
 #board{background:#e7c78e}#bubble{background:#101c32}#sheep{background:#18233a}
 .status{text-align:center;font-weight:700;margin:12px 0}.adspace{position:fixed;bottom:0;left:0;right:0;height:38px;background:#0b101a;border-top:1px solid #30394a;display:flex;align-items:center;justify-content:center;color:#77839a;font-size:11px;letter-spacing:.4px}
 .pill{background:#2b3b55;border-radius:30px;padding:7px 11px;color:#dce6f6;font-size:12px}
@@ -313,11 +313,11 @@ function spawn(side,lane){units.push({id:Math.random(),side,lane,x:laneX[lane],y
 function sendYou(){if(over||energy<10)return;energy-=10;spawn('you',selected);hint('Tumhari sheep '+laneNames[selected]+' lane mein saamne ki taraf ja rahi hai!');hud();draw()}
 document.getElementById('sheepSend').onclick=sendYou;
 function draw(){
-x.clearRect(0,0,440,640);x.fillStyle='#18233a';x.fillRect(0,0,440,640);
-x.fillStyle='#c84b59';x.fillRect(12,8,416,28);x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('AI BASE',220,28);
-x.fillStyle='#4cbb8b';x.fillRect(12,604,416,28);x.fillStyle='#fff';x.fillText('YOUR BASE',220,625);
-laneX.forEach((cx,i)=>{x.fillStyle=i===selected?'#354e70':i%2?'#263650':'#202e46';x.fillRect(cx-55,44,110,556);x.strokeStyle=i===selected?'#ffc857':'#52617a';x.lineWidth=i===selected?3:1;x.strokeRect(cx-55,44,110,556);x.fillStyle='#cbd6e8';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
-x.fillStyle='rgba(255,255,255,.55)';x.font='12px sans-serif';x.fillText('AI approaches from here ↓',220,86);x.fillText('↑ Your sheep advance',220,585);
+x.clearRect(0,0,440,640);let bg=x.createLinearGradient(0,0,440,640);bg.addColorStop(0,'#244d43');bg.addColorStop(.48,'#1d684c');bg.addColorStop(1,'#174638');x.fillStyle=bg;x.fillRect(0,0,440,640);
+x.fillStyle='#a93448';x.fillRect(10,7,420,34);x.fillStyle='#ff8792';x.fillRect(16,13,408,22);x.fillStyle='#54202b';x.font='bold 14px sans-serif';x.textAlign='center';x.fillText('⚔ AI BASE ⚔',220,29);
+x.fillStyle='#167b54';x.fillRect(10,599,420,34);x.fillStyle='#5ce0a3';x.fillRect(16,605,408,22);x.fillStyle='#103d31';x.fillText('★ YOUR BASE ★',220,621);
+laneX.forEach((cx,i)=>{let laneGrad=x.createLinearGradient(cx-55,0,cx+55,0);laneGrad.addColorStop(0,i===selected?'#b7a34b':'#527a50');laneGrad.addColorStop(.5,i===selected?'#e0c66b':'#71965b');laneGrad.addColorStop(1,i===selected?'#b7a34b':'#527a50');x.fillStyle=laneGrad;x.fillRect(cx-55,44,110,555);x.strokeStyle=i===selected?'#fff08a':'#a6c58a';x.lineWidth=i===selected?4:2;x.strokeRect(cx-55,44,110,555);x.setLineDash([8,9]);x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=2;x.beginPath();x.moveTo(cx,82);x.lineTo(cx,585);x.stroke();x.setLineDash([]);x.fillStyle='#f4f8df';x.font='bold 12px sans-serif';x.fillText(laneNames[i],cx,64)});
+x.fillStyle='rgba(255,255,255,.82)';x.font='bold 12px sans-serif';x.fillText('AI ATTACK ↓',220,91);x.fillText('↑ YOUR ATTACK',220,585);
 units.filter(u=>!u.dead).forEach(u=>{x.textAlign='center';x.font='30px sans-serif';x.fillText(u.side==='you'?'🐑':'🐏',u.x,u.y+10);x.fillStyle='#263044';x.fillRect(u.x-19,u.y-25,38,5);x.fillStyle=u.side==='you'?'#61d5a5':'#ff7a82';x.fillRect(u.x-19,u.y-25,38*Math.max(0,u.hp/u.max),5)});
 x.textAlign='left';
 }
